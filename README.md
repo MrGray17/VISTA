@@ -3,8 +3,9 @@
 Frozen transfer-model evaluation is documented in [the exploratory test report](docs/transfer-test-results.md).
 Small external datasets and Git Bash acquisition/evaluation commands are in
 [the external guide](docs/external-datasets.md). The [completed SCFD external evaluation](docs/scfd-external-results.md) reaches
-78.60% accuracy for R3D-18 on 229 clips after heuristic overlap screening. Other
-pending external downloads are not presented as completed benchmarks.
+78.60% accuracy for R3D-18 on 229 clips after heuristic overlap screening. The separate
+[Movies mirror evaluation](docs/movies-external-results.md) is also complete: R3D-18
+accuracy 73.74% on 198 audited clips. Violent-Flows still requires author-provided access.
 
 **Violence Identification through Spatio-Temporal Analysis** — Beyond watching. Understanding.
 

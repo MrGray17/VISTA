@@ -10,7 +10,7 @@ screening, thresholds and reporting limits.
 | Source | Videos | Download budget | Availability |
 |---|---:|---:|---|
 | [SCFD, authors' repository](https://github.com/seymanurakti/fight-detection-surv-dataset) | 300 | approximately 92 MB; video payload 91,539,597 bytes | Public, pinned commit; repository MIT licence, third-party footage |
-| [Movies Fight, version 1 mirror](https://www.kaggle.com/datasets/naveenk903/movies-fight-detection-dataset) | 200 | 466 MB announced by Kaggle; script caps transfer at 500 MB | Licence marked Unknown; keep local, check source conditions |
+| [Movies Fight, version 1 mirror](https://www.kaggle.com/datasets/naveenk903/movies-fight-detection-dataset) | 200 nominal; 201 in the audited mirror | 466 MB announced by Kaggle; script caps transfer at 500 MB | Licence marked Unknown; keep local, check source conditions |
 | [Violent-Flows, authors' page](https://www.openu.ac.il/home/hassner/data/violentflows/) | 246 | approximately 167 MB reported in [this dataset comparison](https://ojs.cvut.cz/ojs/index.php/ap/article/download/9725/7400/45272) | Authors' request form supplies FTP credentials; exact transfer size pending verification |
 
 The sum of reported downloads is approximately 725 MB; extracted data and archives
@@ -78,4 +78,14 @@ corresponding source data pass audit and both model evaluations finish.
 SCFD is downloaded and audited. After 71 conservative possible-overlap exclusions,
 229 clips were evaluated with both frozen models: MobileNet-LSTM accuracy 65.07%,
 R3D-18 accuracy 78.60%. See [the complete external report](scfd-external-results.md).
-Movies Fight and Violent-Flows remain pending complete downloads and audit.
+Movies Fight is also complete; see [the audited mirror results](movies-external-results.md). Violent-Flows still requires author-provided access.
+
+## Completed Movies mirror evaluation
+
+The downloaded archive contains 201 raw videos (100 fight / 101 noFight), not the
+nominal 200. After three exact copies are removed, both frozen models score the
+same 198 clips (99 per class). R3D-18 accuracy is 73.74%, recall 86.87%, FPR 39.39%;
+MobileNet-LSTM accuracy is 53.03%. The initial raw-count failure is preserved and
+an append-only [source admission addendum](movies-source-audit-addendum.md) was
+recorded before inference. All extracted videos match their ZIP members and pass
+full decoding. See [the full report](movies-external-results.md).

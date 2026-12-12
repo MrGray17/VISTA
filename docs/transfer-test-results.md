@@ -69,4 +69,5 @@ present it as a multi-camera capacity benchmark.
 
 The next external checks are [SCFD, Movies Fight and Violent-Flows](external-datasets.md).
 SCFD is now complete in [a separate external report](scfd-external-results.md);
-Movies Fight and Violent-Flows remain pending complete acquisition and audit.
+The [Movies mirror evaluation](movies-external-results.md) is also complete;
+Violent-Flows still requires author-provided access.

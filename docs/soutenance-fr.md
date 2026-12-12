@@ -48,3 +48,9 @@ obtient 78,60 % de classifications correctes, un rappel de 92,38 % et 33,06 % de
 faux positifs. Pr?senter les trois chiffres et les limites du filtrage ; ne pas
 annoncer une ind?pendance totale des sc?nes ou du pr?entra?nement. Voir
 [le rapport externe](scfd-external-results.md).
+
+Sur le miroir Movies, l'audit trouve 201 fichiers et trois copies exactes ; les
+198 clips uniques donnent 73,74 % pour R3D?18 contre 53,03 % pour MobileNet?LSTM.
+Le rappel R3D est de 86,87 %, avec 39,39 % de faux positifs. Pr?senter ce r?sultat
+comme un changement de domaine, avec des sources et codecs confondus avec les
+classes, et non comme une validation CCTV. Voir [le rapport Movies](movies-external-results.md).

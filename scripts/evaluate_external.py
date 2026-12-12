@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import sys
+import zipfile
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -32,8 +33,9 @@ PROFILES = {
         source="https://github.com/seymanurakti/fight-detection-surv-dataset",
     ),
     "movies": dict(
-        count=200,
+        count=201,
         per_class=100,
+        class_counts={0: 101, 1: 100},
         source="https://www.kaggle.com/datasets/naveenk903/movies-fight-detection-dataset",
     ),
     "violentflows": dict(
@@ -54,6 +56,68 @@ LABELS = {
     "nonviolent": 0,
     "non-violent": 0,
 }
+
+MOVIES_ARCHIVE_SHA256 = (
+    "d95ed70c19dfcf0e1b94256ad1ab164156f3a5bca6abd7e5133678328185b5fa"
+)
+
+
+def admit_movies_source(archive_sha256, frozen, output):
+    if archive_sha256 != MOVIES_ARCHIVE_SHA256:
+        raise ValueError(
+            "Unexpected Movies archive; source admission requires a separate audit"
+        )
+    record = dict(
+        archive_sha256=archive_sha256,
+        frozen_selection_sha256=checksum(frozen),
+        addendum_sha256=checksum(ROOT / "docs/movies-source-audit-addendum.md"),
+        raw_videos=201,
+        raw_class_counts={"0": 101, "1": 100},
+    )
+    path = output / "source-admission.json"
+    if path.exists():
+        previous = json.loads(path.read_text())
+        if any(previous[k] != v for k, v in record.items()):
+            raise ValueError("Movies source admission changed")
+    else:
+        if any(
+            (output / family / "metrics.json").exists()
+            for family in ["cnn_lstm", "r3d_18"]
+        ):
+            raise ValueError("Cannot add source admission after model evaluation")
+        write(
+            path, dict(record, admitted_at_utc=datetime.now(timezone.utc).isoformat())
+        )
+    return checksum(path)
+
+
+def verify_extracted_movies(root, archive):
+    count = 0
+    with zipfile.ZipFile(archive) as source:
+        for member in source.infolist():
+            if member.is_dir() or Path(member.filename).suffix.lower() not in {
+                ".avi",
+                ".mpg",
+                ".mp4",
+                ".mov",
+                ".mpeg",
+            }:
+                continue
+            digest = hashlib.sha256()
+            with source.open(member) as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    digest.update(chunk)
+            path = safe_path(root, member.filename)
+            if (
+                not path.is_file()
+                or path.stat().st_size != member.file_size
+                or checksum(path) != digest.hexdigest()
+            ):
+                raise ValueError(
+                    f"Extracted source differs from archive: {member.filename}"
+                )
+            count += 1
+    return count
 
 
 def references():
@@ -174,7 +238,9 @@ def audit_external(dataset, root, reference, output):
             )
         else:
             rows.append(row)
-    if raw_counts != {0: profile["per_class"], 1: profile["per_class"]}:
+    if raw_counts != profile.get(
+        "class_counts", {0: profile["per_class"], 1: profile["per_class"]}
+    ):
         raise ValueError(f"Unexpected source class counts: {raw_counts}")
     # Connected components give conservative bootstrap units for similar scenes.
     groups = list(range(len(rows)))
@@ -267,6 +333,16 @@ def main():
             frozen,
             dict(selection, frozen_at_utc=datetime.now(timezone.utc).isoformat()),
         )
+    source_admission_sha256 = None
+    if args.dataset == "movies":
+        source_admission_sha256 = admit_movies_source(
+            selection["archive_sha256"], frozen, output
+        )
+        if (
+            verify_extracted_movies(args.root.resolve(), args.archive)
+            != PROFILES["movies"]["count"]
+        ):
+            raise ValueError("Movies archive inventory mismatch")
     rows = audit_external(args.dataset, args.root.resolve(), references(), output)
     for entry in entries:
         folder = output / entry["model_id"]
@@ -321,6 +397,8 @@ def main():
             predictions_sha256=checksum(folder / "test.json"),
             evaluated_at_utc=datetime.now(timezone.utc).isoformat(),
         )
+        if source_admission_sha256 is not None:
+            report["source_admission_sha256"] = source_admission_sha256
         write(folder / "metrics.json", report)
         print(json.dumps(report), flush=True)
 

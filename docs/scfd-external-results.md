@@ -66,3 +66,5 @@ labels, reported metrics and manifest/protocol/prediction hashes were recomputed
 after inference. Both evaluations completed successfully. Footage and checkpoints
 stay outside Git; the application displays separately scoped external evidence
 only when its artifact fingerprint matches the registered checkpoint.
+
+The separate [Movies mirror evaluation](movies-external-results.md) is also complete. Its cohort and results are not pooled with SCFD.

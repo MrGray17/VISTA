@@ -1,3 +1,10 @@
+# Movies mirror external evaluation ? 2026-12-12
+
+- Audit the complete 465,677,291-byte Movies archive and verify all extracted video hashes against its ZIP members.
+- Preserve the initial count mismatch and append a pre-inference source admission record for the observed 201 files (100 fight / 101 noFight), with unchanged checkpoint and threshold freezes.
+- Evaluate both models on 198 exact-unique clips; report all outcomes and group intervals separately from RWF/SCFD.
+- Add source-admission immutability, pre-scoring and extracted MPG content-integrity regressions. Verify 22 ML tests, 17 backend tests, Ruff and frontend build.
+
 # External validation and rendered UI verification ? 2026-12-12
 
 - Complete external SCFD evaluation of both frozen transfer models after fixed overlap screening; retain all actual outcomes and original model/threshold defaults.
