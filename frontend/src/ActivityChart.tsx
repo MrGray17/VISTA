@@ -7,7 +7,7 @@ export default function ActivityChart({data}:{data:{date:string;count:number}[]}
       <XAxis dataKey="date" stroke="var(--faint)" tickLine={false} axisLine={false} fontSize={11}/>
       <YAxis allowDecimals={false} stroke="var(--faint)" tickLine={false} axisLine={false} fontSize={11}/>
       <Tooltip cursor={{fill:'var(--accent-soft)'}} contentStyle={{background:'var(--surface)',border:'1px solid var(--line)',borderRadius:10,padding:12,color:'var(--text)',fontSize:11}}/>
-      <Bar name="Incidents" dataKey="count" fill="var(--accent)" radius={[5,5,0,0]}/>
+      <Bar isAnimationActive={false} name="Incidents" dataKey="count" fill="var(--accent)" radius={[5,5,0,0]}/>
     </BarChart></ResponsiveContainer>
   </div>
 }

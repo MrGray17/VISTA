@@ -72,3 +72,10 @@ false positives and false negatives. The pretrained datasets may also overlap
 these sources. Heuristic scene-group confidence intervals do not establish true
 camera independence. The complete external benchmark remains pending until the
 corresponding source data pass audit and both model evaluations finish.
+
+## Completed SCFD evaluation
+
+SCFD is downloaded and audited. After 71 conservative possible-overlap exclusions,
+229 clips were evaluated with both frozen models: MobileNet-LSTM accuracy 65.07%,
+R3D-18 accuracy 78.60%. See [the complete external report](scfd-external-results.md).
+Movies Fight and Violent-Flows remain pending complete downloads and audit.

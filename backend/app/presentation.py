@@ -113,6 +113,17 @@ def safe_file(relative: str) -> Path:
     return path
 
 
+def external_reports(entry):
+    reports = {}
+    for dataset in ["scfd", "movies", "violentflows"]:
+        path = safe_file(f"reports/external-{dataset}/{entry['model_id']}/metrics.json")
+        if path.is_file():
+            report = json.loads(path.read_text())
+            if report.get("artifact_sha256") == entry["sha256"]:
+                reports[dataset] = report
+    return reports
+
+
 @router.get("/experiments")
 def experiments():
     result = []
@@ -135,6 +146,7 @@ def experiments():
                 "metrics": entry.get("metrics"),
                 "history": evidence["history"],
                 "metadata": evidence["metadata"],
+                "external_evaluations": external_reports(entry),
                 "additional_evaluation": (
                     evidence["exploratory-evaluation"]
                     if evidence["exploratory-evaluation"]
@@ -173,6 +185,15 @@ def experiment_evidence(model_id: str, version: str, kind: str):
     )
     if not entry:
         raise HTTPException(404, "Experiment not found")
+    if kind in {"external-scfd", "external-movies", "external-violentflows"}:
+        dataset = kind.removeprefix("external-")
+        if dataset not in external_reports(entry):
+            raise HTTPException(404, "Matching external evidence unavailable")
+        return FileResponse(
+            safe_file(f"reports/external-{dataset}/{entry['model_id']}/metrics.json"),
+            media_type="application/json",
+            filename=f"{model_id}-{version}-{dataset}-evaluation.json",
+        )
     if kind not in {"history", "metadata", "validation", "exploratory-evaluation"}:
         raise HTTPException(404, "Evidence not found")
     path = safe_file((Path(entry["artifact"]).parent / (kind + ".json")).as_posix())

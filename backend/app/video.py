@@ -78,13 +78,17 @@ def read_clips(
         if fps <= 0 or total <= 0:
             raise ValueError("Invalid video metadata")
         duration = total / fps
+        last_frame_seconds = (total - 1) / fps
         start = 0.0
         while start < duration:
             end = min(start + clip_seconds, duration)
             times = np.arange(start, end, 1 / sample_fps)
             frames = []
             for timestamp in times:
-                capture.set(cv2.CAP_PROP_POS_MSEC, float(timestamp * 1000))
+                # A timestamp within the final frame's display interval can round
+                # past EOF in OpenCV. Reuse that real final frame, not a missing one.
+                seek_seconds = min(float(timestamp), last_frame_seconds)
+                capture.set(cv2.CAP_PROP_POS_MSEC, seek_seconds * 1000)
                 ok, frame = capture.read()
                 if ok:
                     frames.append(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))

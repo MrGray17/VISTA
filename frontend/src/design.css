@@ -65,7 +65,7 @@ button, input, select, textarea { font-family: inherit; }
 .app .pageHeading { margin-bottom: 30px; align-items: flex-end; }
 .app .pageKicker { color: var(--accent); font-family: 'Space Grotesk',sans-serif; font-size: 10px; font-weight: 600; letter-spacing: 2px; margin-bottom: 10px; display: flex; align-items: center; gap: 9px; }
 .app .pageKicker:before { content: ''; display: block; height: 6px; width: 6px; background: currentColor; }
-.pageIndex { font-variant-numeric: tabular-nums; opacity: .8; letter-spacing: 0; margin-right: 3px; }
+.pageIndex { font-variant-numeric: tabular-nums; opacity: 1; letter-spacing: 0; margin-right: 3px; }
 .app h1 { font-family: 'Space Grotesk',sans-serif; font-size: clamp(32px,3.2vw,46px); letter-spacing: -1.9px; font-weight: 500; line-height: 1.12; margin-bottom: 12px; }
 .app .pageHeading p { font-size: 12px; line-height: 1.8; max-width: 610px; }
 .app .headingActions { flex-direction: column-reverse; align-items: flex-end; gap: 15px; flex-shrink: 0; }
@@ -313,3 +313,5 @@ button, input, select, textarea { font-family: inherit; }
 @media(max-width:1350px) { .researchWorkspace { grid-template-columns: 210px minmax(0,1fr); gap: 22px; }.researchChartGrid { grid-template-columns: 1fr; }.researchScope { max-width: 110px; white-space: normal; }.researchIntro h2 { font-size: 33px; }.researchIntro h2>span { font-size: 22px; } }
 @media(max-width:1100px) { .researchWorkspace { grid-template-columns: 1fr; }.experimentNavigator { position: static; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }.researchNavHeading,.ledgerNote { grid-column: 1/-1; }.experimentChoice { border-right: 1px solid var(--line); }.researchScope { max-width: none; }.researchLowerGrid { grid-template-columns: 1fr; } }
 @media(max-width:600px) { .researchMetrics { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }.researchMetrics>div { padding: 16px; }.researchMetrics strong { font-size: 28px; }.researchIntro { flex-direction: column; gap: 14px; }.experimentChoice { padding: 13px 10px; gap: 5px; }.experimentChoice small { font-size: 8px; }.experimentChoiceIcon { width: 25px; }.experimentChoice>svg { display: none; }.researchIntro h2 { font-size: 35px; }.modelPipeline { padding: 20px; }.researchChartGrid { gap: 20px; }.app .researchTrials .panelHead { align-items: flex-start; flex-direction: column; } }
+
+.app [tabindex]:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }

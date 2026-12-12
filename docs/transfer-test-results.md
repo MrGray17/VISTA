@@ -68,5 +68,5 @@ single-process local measurement without dedicated hardware isolation. Do not
 present it as a multi-camera capacity benchmark.
 
 The next external checks are [SCFD, Movies Fight and Violent-Flows](external-datasets.md).
-Their results are pending downloads, source audits and actual inference; no
-external accuracy is claimed here.
+SCFD is now complete in [a separate external report](scfd-external-results.md);
+Movies Fight and Violent-Flows remain pending complete acquisition and audit.

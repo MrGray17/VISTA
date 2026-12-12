@@ -1,5 +1,5 @@
 .env
-/AGENTS.md
+AGENTS.md
 .venv/
 __pycache__/
 .pytest_cache/

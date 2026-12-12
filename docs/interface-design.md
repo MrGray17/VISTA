@@ -19,18 +19,19 @@ The interface prioritizes footage review and analysis state. The overview contai
 
 ## Verification
 
-TypeScript/production build, frontend lint and API-client tests pass. Relevant backend tests pass. The frontend is built and served by Docker. Interactive browser review and screenshots remain unverified because no browser connection is available in the agent session.
+Frontend lint, client tests and production build pass. Four Playwright browser tests
+pass against the actual Docker application: eight pages, two themes and two
+viewports produce 32 screenshots and 32 axe audits with zero detected violations.
+Real library filtering, recorded-video playback and review-dialog Cancel/Escape
+are verified. Selected rendered screenshots were visually inspected. See
+[the full report and reproduction commands](browser-verification.md).
 
-The earlier 2026-12-11 static review corrected secondary text contrast in both themes,
-added an explicit accessible name to the incident review dialog, and included
-textareas in the visible focus rules. All 24 combinations of the four core text
-tokens against the three base surfaces meet 4.5:1 (minimum 4.63:1). The local
-calculation is recorded in `data/reports/ui-contrast.json`. This checks those
-token combinations only; it does not constitute a rendered accessibility audit.
+Earlier static checks cover 36 selected text/surface, semantic-state, sidebar and
+primary-button combinations (minimum 4.75:1), recorded locally in
+`data/reports/vista-design-contrast.json`. Rendered testing additionally found and
+corrected page-index opacity, accessible-name mismatches and mobile scroll-region
+focus. Static tokens alone had not detected these issues.
 
-The current Emerald & Tangerine palette passes 36 selected static text/surface,
-semantic-state, sidebar and primary-button combinations, minimum 4.75:1.
-The record is data/reports/vista-design-contrast.json. Sidebar content scrolls
-on short viewports and the brand signature is suppressed below 850px height.
-Media previews do not autoplay. Reduced-motion settings disable transitions.
-Browser-rendered verification remains unavailable in this session.
+Screenshots and browser traces stay in ignored `data/reports/browser/`, because
+footage previews can appear in them. This verifies headless Edge and mobile
+emulation; it is not full accessibility certification or a native-mobile audit.

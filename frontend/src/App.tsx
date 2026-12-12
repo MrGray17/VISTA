@@ -109,7 +109,7 @@ export default function App() {
   return <div className={`app ${theme}`}>
     <a className="skipLink" href="#main-content">Skip to content</a>
     <aside className="sidebar">
-      <a href="#overview" className="brand" aria-label="Vista overview"><VistaMark className="brandmark"/><strong>vista<span>AI</span></strong></a>
+      <a href="#overview" className="brand" title="Vista overview"><VistaMark className="brandmark"/><strong>vista<span>AI</span></strong></a>
       <div className="workspaceIdentity"><span>01</span><div><strong>Research workspace</strong><small>Video intelligence / Local</small></div></div>
       <div className="navlabel">OPERATIONS</div>
       <nav aria-label="Main navigation">{nav.map((item,index)=><div key={item.id}>{index===6&&<div className="navlabel secondaryNav">WORKSPACE</div>}<button aria-current={page===item.id?'page':undefined} className={`nav ${page===item.id?'active':''}`} onClick={()=>setPage(item.id)}><item.icon size={17}/><span>{item.label}</span>{item.id==='incidents'&&typeof stats.data?.incidents==='number'&&<span className="navCount">{stats.data.incidents}</span>}<ChevronRight className="navArrow" size={14}/></button></div>)}</nav>

@@ -1,3 +1,11 @@
+# External validation and rendered UI verification ? 2026-12-12
+
+- Complete external SCFD evaluation of both frozen transfer models after fixed overlap screening; retain all actual outcomes and original model/threshold defaults.
+- Display separately scoped external JSON evidence only for matching checkpoint fingerprints.
+- Add isolated headless Edge tests, 32 page/theme/viewport screenshots and axe checks; fix contrast, accessible names, scroll focus and review field naming. Keep footage-containing screenshots local.
+- Reproduce and fix the 1.625-second final-frame sampling failure with an actual decoder regression.
+- Verify 17 backend tests, 20 ML tests, three frontend client tests, four browser tests, lint/build and live evidence exports.
+
 # Presentation refinement ? 2026-12-12
 
 - Adapt Figma Emerald Tangerine Morning into the Vista themes; verify 36 selected static contrast pairs.

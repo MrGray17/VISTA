@@ -59,3 +59,17 @@ def test_additional_evaluation_preserves_original_scope_and_checks_artifact(tmp_
     item = presentation.experiments()["items"][0]
     assert item["metrics"] is None and item["metadata"] == metadata
     assert item["additional_evaluation"] == report
+
+    external = tmp_path / "reports/external-scfd/r3d_18"
+    external.mkdir(parents=True)
+    (external / "metrics.json").write_text(json.dumps(dict(report, artifact_sha256="other")))
+    assert presentation.external_reports(entry) == {}
+    with pytest.raises(HTTPException) as error:
+        presentation.experiment_evidence("r3d_18", "fixture", "external-scfd")
+    assert error.value.status_code == 404
+    (external / "metrics.json").write_text(json.dumps(report))
+    assert presentation.experiments()["items"][0]["external_evaluations"] == {"scfd": report}
+    assert (
+        presentation.experiment_evidence("r3d_18", "fixture", "external-scfd").media_type
+        == "application/json"
+    )

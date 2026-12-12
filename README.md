@@ -2,8 +2,9 @@
 
 Frozen transfer-model evaluation is documented in [the exploratory test report](docs/transfer-test-results.md).
 Small external datasets and Git Bash acquisition/evaluation commands are in
-[the external guide](docs/external-datasets.md). Pending external downloads are
-not presented as completed benchmarks.
+[the external guide](docs/external-datasets.md). The [completed SCFD external evaluation](docs/scfd-external-results.md) reaches
+78.60% accuracy for R3D-18 on 229 clips after heuristic overlap screening. Other
+pending external downloads are not presented as completed benchmarks.
 
 **Violence Identification through Spatio-Temporal Analysis** — Beyond watching. Understanding.
 

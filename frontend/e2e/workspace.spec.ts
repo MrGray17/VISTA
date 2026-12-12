@@ -1,0 +1,91 @@
+import { test, expect } from '@playwright/test'
+import { mkdir, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import AxeBuilder from '@axe-core/playwright'
+import type { Result } from 'axe-core'
+
+const routes = [
+  ['overview', 'Overview'], ['videos', 'Video library'], ['incidents', 'Incident review'],
+  ['compare', 'Compare video'], ['experiments', 'Experiments'], ['models', 'Models'],
+  ['analytics', 'Analytics'], ['settings', 'Settings'],
+] as const
+
+test('all workspace pages render in both themes without page overflow or runtime errors', async ({ page }, testInfo) => {
+  const errors: string[] = []
+  const accessibility: { route: string; theme: string; violations: Result[] }[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  const directory = path.resolve('../data/reports/browser', testInfo.project.name)
+  await mkdir(directory, { recursive: true })
+  await page.goto('/#overview')
+  await expect(page.locator('.app')).toBeVisible()
+  for (const theme of ['light', 'dark']) {
+    const isLight = await page.locator('.app').evaluate(node => node.classList.contains('light'))
+    if (isLight !== (theme === 'light')) {
+      await page.getByRole('button', { name: `Switch to ${theme} theme` }).click()
+    }
+    if (theme === 'light') await expect(page.locator('.app')).toHaveClass(/light/)
+    else await expect(page.locator('.app')).not.toHaveClass(/light/)
+    for (const [route, title] of routes) {
+      await page.goto(`/#${route}`)
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
+      await page.waitForLoadState('networkidle')
+      await expect(page.locator('main .empty').filter({ hasText: /^Loading /i })).toHaveCount(0)
+      if (route === 'experiments') await expect(page.getByText('Experiment ledger', { exact: true })).toBeVisible()
+      await page.evaluate(() => document.fonts.ready)
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), { message: `${route}/${theme}: viewport overflow` }).toBeLessThanOrEqual(1)
+      await page.screenshot({ path: path.join(directory, `${route}-${theme}.png`), fullPage: true })
+      const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+      accessibility.push({ route, theme, violations: audit.violations })
+    }
+  }
+  await writeFile(path.join(directory, 'runtime-errors.json'), JSON.stringify(errors, null, 2))
+  await writeFile(path.join(directory, 'accessibility.json'), JSON.stringify(accessibility, null, 2))
+  expect(errors).toEqual([])
+  const violations = accessibility.flatMap(audit => audit.violations.map(issue => ({
+    route: audit.route, theme: audit.theme, rule: issue.id,
+    targets: issue.nodes.map(node => node.target),
+  })))
+  expect(violations).toEqual([])
+})
+
+test('navigation, real footage, search, inspector and review dialog work without saving a review', async ({ page }) => {
+  await page.goto('/#overview')
+  const nav = page.getByRole('navigation', { name: 'Main navigation' })
+  await nav.getByRole('button', { name: 'Video library', exact: true }).click()
+  await expect(page).toHaveURL(/#videos$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Video library')
+  const search = page.getByRole('textbox', { name: 'Search video library' })
+  if (await search.count()) {
+    await search.fill('demo-rwf2000-transfer')
+    await expect(page.locator('.libraryList')).toContainText('demo-rwf2000-transfer')
+    await expect.poll(async () => { const rows = await page.locator('.videoRow').allTextContents(); return rows.length > 0 && rows.every(text => text.includes('demo-rwf2000-transfer')) }).toBe(true)
+    await search.fill('')
+  }
+  await page.goto('/#overview')
+  const footage = page.locator('.footageCard').first()
+  test.skip(await footage.count() === 0, 'No recorded footage in this workspace')
+  await footage.click()
+  await expect(page).toHaveURL(/#videos$/)
+  const player = page.locator('video[controls]')
+  await expect(player).toBeVisible()
+  await expect.poll(() => player.evaluate(video => (video as HTMLVideoElement).readyState)).toBeGreaterThanOrEqual(2)
+  await player.evaluate(async video => { const element = video as HTMLVideoElement; element.muted = true; await element.play() })
+  await expect.poll(() => player.evaluate(video => (video as HTMLVideoElement).currentTime)).toBeGreaterThan(0)
+  await player.evaluate(video => (video as HTMLVideoElement).pause())
+  await page.goto('/#incidents')
+  const history = page.getByRole('button', { name: 'History', exact: true }).first()
+  if (await history.count()) {
+    await history.click()
+    const dialog = page.getByRole('dialog', { name: 'Incident review' })
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByLabel('Decision', { exact: true })).toBeVisible()
+    const dialogAudit = await new AxeBuilder({ page }).include('dialog').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+    expect(dialogAudit.violations.map(issue => issue.id)).toEqual([])
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await expect(dialog).not.toBeVisible()
+    await history.click()
+    await expect(dialog).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog).not.toBeVisible()
+  }
+})

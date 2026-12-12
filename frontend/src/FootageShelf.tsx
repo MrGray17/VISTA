@@ -8,7 +8,7 @@ function FootagePreview({ video, index, onOpen }: { video: Video; index: number;
   const [failed, setFailed] = useState(false)
   const duration = `${Math.floor(video.duration / 60).toString().padStart(2, '0')}:${Math.floor(video.duration % 60).toString().padStart(2, '0')}`
 
-  return <button className="footageCard" onClick={() => onOpen(video)} aria-label={`Open ${video.filename}`}>
+  return <button className="footageCard" onClick={() => onOpen(video)}>
     <div className={`footagePreview ${ready ? 'previewReady' : ''}`}>
       <div className="previewPlaceholder"><VistaMark/>{failed && <span>Preview unavailable</span>}</div>
       {!failed && <video

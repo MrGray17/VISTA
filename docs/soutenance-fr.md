@@ -39,3 +39,12 @@ docker compose -f docker-compose.yml -f docker-compose.ml.yml -f docker-compose.
 ```
 
 Vérifier la page System, les deux vidéos de démonstration et un rapport avant le passage. Le rendu interactif n'a pas pu être vérifié par l'agent faute de navigateur connecté ; prévoir une répétition sur le navigateur du portable.
+
+## Validation externe suppl?mentaire
+
+SCFD a ?t? ?valu? apr?s gel des mod?les et seuils : 229 clips retenus sur 300,
+avec 71 exclusions conservatrices pour sc?nes potentiellement communes. R3D?18
+obtient 78,60 % de classifications correctes, un rappel de 92,38 % et 33,06 % de
+faux positifs. Pr?senter les trois chiffres et les limites du filtrage ; ne pas
+annoncer une ind?pendance totale des sc?nes ou du pr?entra?nement. Voir
+[le rapport externe](scfd-external-results.md).
