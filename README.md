@@ -1,5 +1,10 @@
 # Vista
 
+Frozen transfer-model evaluation is documented in [the exploratory test report](docs/transfer-test-results.md).
+Small external datasets and Git Bash acquisition/evaluation commands are in
+[the external guide](docs/external-datasets.md). Pending external downloads are
+not presented as completed benchmarks.
+
 **Violence Identification through Spatio-Temporal Analysis** — Beyond watching. Understanding.
 
 The expanded implementation is tracked in [PROJECT_STATUS.md](PROJECT_STATUS.md) and [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Data validation, architectures, training and evaluation commands are documented in [ml/README.md](ml/README.md).

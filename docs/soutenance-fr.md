@@ -22,6 +22,8 @@ Ouvrir **http://127.0.0.1:8082**. La démonstration principale utilise RWF-2000 
 
 **Pourquoi pas annoncer une précision finale de 90 % ?** Parce que les mesures disponibles ne le justifient pas. L'AUC de validation de 0,906 n'est pas une accuracy de 90,6 %.
 
+**Les modèles améliorés ont-ils été évalués sur les vidéos réservées ?** Oui : après gel des checkpoints et seuils, les 400 vidéos RWF donnent 74,5 % pour MobileNet–LSTM et 79 % pour R3D–18. C'est une réutilisation exploratoire du test déjà vu pour les anciens modèles, pas une confirmation indépendante. Présenter cette section séparément de la validation. Voir [le rapport](transfer-test-results.md).
+
 **Le système localise-t-il précisément la violence ?** Il propose des intervalles à partir de fenêtres vidéo. Les annotations sont au niveau vidéo ; aucune précision de localisation temporelle n'a été établie.
 
 **Est-il prêt pour une installation réelle ?** C'est un prototype local pour vidéos enregistrées. Il reste à valider sur des scènes indépendantes, calibrer les scores et mesurer la capacité sur le matériel cible. L'exposition publique nécessite une authentification et des contrôles d'accès.

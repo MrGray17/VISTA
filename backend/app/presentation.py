@@ -119,7 +119,7 @@ def experiments():
     for entry in entries():
         parent = Path(entry["artifact"]).parent
         evidence = {}
-        for name in ["history", "metadata", "data-audit"]:
+        for name in ["history", "metadata", "data-audit", "exploratory-evaluation"]:
             path = safe_file((parent / (name + ".json")).as_posix())
             evidence[name] = json.loads(path.read_text()) if path.is_file() else None
         result.append(
@@ -135,6 +135,12 @@ def experiments():
                 "metrics": entry.get("metrics"),
                 "history": evidence["history"],
                 "metadata": evidence["metadata"],
+                "additional_evaluation": (
+                    evidence["exploratory-evaluation"]
+                    if evidence["exploratory-evaluation"]
+                    and evidence["exploratory-evaluation"].get("artifact_sha256") == entry["sha256"]
+                    else None
+                ),
                 "dataset": (
                     {
                         "videos": len(evidence["data-audit"]["videos"]),
@@ -153,7 +159,7 @@ def experiments():
                 "limitations": entry.get("limitations"),
                 "evidence_available": {
                     kind: safe_file((parent / (kind + ".json")).as_posix()).is_file()
-                    for kind in ["history", "metadata", "validation"]
+                    for kind in ["history", "metadata", "validation", "exploratory-evaluation"]
                 },
             }
         )
@@ -167,7 +173,7 @@ def experiment_evidence(model_id: str, version: str, kind: str):
     )
     if not entry:
         raise HTTPException(404, "Experiment not found")
-    if kind not in {"history", "metadata", "validation"}:
+    if kind not in {"history", "metadata", "validation", "exploratory-evaluation"}:
         raise HTTPException(404, "Evidence not found")
     path = safe_file((Path(entry["artifact"]).parent / (kind + ".json")).as_posix())
     if not path.is_file():

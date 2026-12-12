@@ -1,0 +1,74 @@
+# Small external datasets
+
+These sources complement the local RWF/Hockey development data. They are reserved
+for cross-dataset evaluation with frozen transfer checkpoints, never mixed into
+training. Data, archives and predictions stay under ignored `data/` and
+`artifacts/`. Downloads are user initiated, not performed at application startup.
+The [fixed evaluation protocol](external-evaluation-protocol.md) specifies
+screening, thresholds and reporting limits.
+
+| Source | Videos | Download budget | Availability |
+|---|---:|---:|---|
+| [SCFD, authors' repository](https://github.com/seymanurakti/fight-detection-surv-dataset) | 300 | approximately 92 MB; video payload 91,539,597 bytes | Public, pinned commit; repository MIT licence, third-party footage |
+| [Movies Fight, version 1 mirror](https://www.kaggle.com/datasets/naveenk903/movies-fight-detection-dataset) | 200 | 466 MB announced by Kaggle; script caps transfer at 500 MB | Licence marked Unknown; keep local, check source conditions |
+| [Violent-Flows, authors' page](https://www.openu.ac.il/home/hassner/data/violentflows/) | 246 | approximately 167 MB reported in [this dataset comparison](https://ojs.cvut.cz/ojs/index.php/ap/article/download/9725/7400/45272) | Authors' request form supplies FTP credentials; exact transfer size pending verification |
+
+The sum of reported downloads is approximately 725 MB; extracted data and archives
+require additional disk space. Do not run multiple downloads of the same output
+file concurrently. Do not treat the secondary Violent-Flows size as a publisher
+checksum or a verified local archive size.
+
+## Git Bash commands
+
+From the Vista root, after any earlier SCFD transfer finishes:
+
+```bash
+bash scripts/download_small_dataset.sh scfd
+ml/.venv/Scripts/python.exe scripts/evaluate_external.py scfd \
+  data/datasets/fight-detection-surv-dataset-ff83b7c521e5ca4eb67a212cc42dbc54f39d6290 \
+  --archive data/downloads/scfd.zip
+```
+
+The script validates a complete existing SCFD ZIP and reuses it. It downloads the
+source tree metadata required for Git blob checks, then extracts the archive.
+The evaluation validates all source videos, screens overlap with RWF/Hockey,
+and records exclusions before running either model. Reference scene fingerprints
+are cached to avoid repeating the same preprocessing for each dataset.
+
+```bash
+bash scripts/download_small_dataset.sh movies
+ml/.venv/Scripts/python.exe scripts/evaluate_external.py movies \
+  data/datasets/movies --archive data/downloads/movies.zip
+```
+
+If Kaggle requires authentication, download version 1 using your signed-in Kaggle
+account and save the archive at `data/downloads/movies.zip`; then extract it with
+`ml/.venv/Scripts/python.exe -m zipfile -e data/downloads/movies.zip data/datasets/movies`.
+The command tests the ZIP before extraction; an HTML challenge is not accepted
+as a dataset. No account credentials belong in this repository.
+
+For Violent-Flows, complete the form linked on the authors' official page.
+It provides the FTP username/password and the location of `Movies.zip`.
+Save that archive as `data/downloads/violentflows.zip`, then run:
+
+```bash
+ml/.venv/Scripts/python.exe -m zipfile -e data/downloads/violentflows.zip data/datasets/violentflows
+ml/.venv/Scripts/python.exe scripts/evaluate_external.py violentflows \
+  data/datasets/violentflows --archive data/downloads/violentflows.zip
+```
+
+Only explicit class directories are accepted: fight/fights/violence/violent and
+noFight/noFights/nonviolence/non-violence/nonviolent/non-violent, ignoring case.
+Unexpected layouts fail rather than guessing labels. Report the layout if the
+official archive uses other names. Missing files, unexpected class counts, broken
+decoding or insufficient eligible clips stop evaluation. No scores are invented.
+
+## Interpretation
+
+SCFD is closer to surveillance footage; Movies probes a cinematic domain;
+Violent-Flows probes crowd scenes. None establishes deployment safety. Web-video
+sources can overlap; exact and perceptual screening are safeguards with known
+false positives and false negatives. The pretrained datasets may also overlap
+these sources. Heuristic scene-group confidence intervals do not establish true
+camera independence. The complete external benchmark remains pending until the
+corresponding source data pass audit and both model evaluations finish.
