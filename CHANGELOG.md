@@ -1,0 +1,24 @@
+# Presentation refinement ? 2026-12-12
+
+- Adapt Figma Emerald Tangerine Morning into the Vista themes; verify 36 selected static contrast pairs.
+- Add experiment navigation, actual learning curves and error matrices, architecture stages, selection trials and JSON evidence downloads. Confine evidence downloads to allowed files within model storage.
+- Complete fixed validation-only regularization ablations and retain v1 defaults after neither candidate passes the promotion criterion.
+- Add French demonstration script and documented answers about data leakage, evaluation scope and limitations.
+- Verify 15 backend tests, 17 ML tests, frontend lint, 3 client tests and production build.
+
+# Changelog
+
+## Unreleased
+- Train and validate frozen ImageNet MobileNet-LSTM and Kinetics R3D-18 transfer candidates, verify official frozen tensors exactly, preserve original test results, and integrate explicitly labelled validation metrics and model-specific sampling. Same-cohort balanced accuracy improves from 51.76% to 76.28% and from 70.50% to 82.54% respectively.
+- Deploy the Vista ivory/cobalt/ink visual identity, self-hosted licensed variable typography, custom vector mark, actual footage previews, responsive card strip, themed charts and real-candidate defaults.
+- Complete real RWF training and held-out evaluation of both architectures, freeze both thresholds before test inference, register experimental versions and independently audit their evidence. Record the failed CNN-LSTM and high false-positive rates explicitly.
+- Fix the frontend proxy's implicit 1 MiB upload limit; verify a >3 MiB upload, byte-range playback and full HTTP workflow. Make the local frontend port configurable, improve theme text contrast and review-dialog naming, and hide unavailable experiment download links.
+- Verify and extract all RWF volumes; detect six exact-copy leaks across official partitions, protect linked source groups, and prepare a reproducible held-out protocol with a complete exclusion ledger.
+- Add content-keyed sampled-frame caches, verified decode-audit reuse, strict resume configuration checks, source-group bootstrap intervals and measured throughput/process-memory evidence.
+- Begin complete VISTA data and ML implementation alongside existing recorded-video application.
+- Add tested MobileNet–LSTM and compact C3D, safe tensor checkpoints, shared training, inference, evaluation and data audit tools.
+- Verify seven ML/data tests and the existing Docker recorded-video workflow.
+- Execute and evaluate real initial Hockey Fights baselines, generate measured curves and reports, and verify both trained artifacts through the application workflow. Record the failed CNN–LSTM baseline explicitly.
+- Add server-backed library/review pagination, video-scoped analysis history and old incident navigation; expose measured confusion matrices and latency in model comparison.
+- Add atomic same-video comparisons, experiment evidence pages, review audit events/notes and printable analysis exports. Prepare repeatable real-model demo samples.
+- Investigate CNN-LSTM BatchNorm statistics on train/validation data only and register a clearly marked validation candidate without changing original held-out results.

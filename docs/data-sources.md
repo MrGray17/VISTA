@@ -1,0 +1,9 @@
+# Dataset access audit — 2026-12-10
+
+RWF-2000: author repository https://github.com/mchengny/RWF2000-Video-Database-for-Violence-Detection and paper https://sites.duke.edu/dkusmiip/files/2023/03/RWF-2000.pdf . Author terms prohibit modification/redistribution and commercial use without SMIIP approval, and require protecting privacy. The distribution README reports that videos are unavailable on the website for privacy reasons. Request authorized access from the maintainers; do not silently download a third-party mirror.
+
+Subsequent acquisition research located the public Zenodo record https://zenodo.org/records/15687512 attributed to Ming Cheng, with 13 volume MD5 checksums and CC-BY-4.0 metadata. On the user's explicit instruction, `scripts/acquire_datasets.py` downloads this record for local academic work while retaining the more restrictive original project terms. Archive hashes and source URLs are recorded under ignored `data/datasets/provenance.json`. Downloads must complete and pass checksums before dataset use. The Hockey Fights public Kaggle distribution is requested through its ordinary public download API; authentication or denial must not be bypassed.
+
+Hockey Fights: the original benchmark is associated with Nievas et al., Violence Detection in Video Using Computer Vision Techniques. Common mirrors do not establish original redistribution rights. No authoritative license was verified in this audit; obtain usage permission and record provenance before acquiring data. No automated download is provided until an authorized distribution is established.
+
+After authorized acquisition, create the manifest described in `ml/README.md`. Video-level labels do not establish temporal incident ground truth. Heuristic incident boundaries cannot be reported as temporal localization accuracy.

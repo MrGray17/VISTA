@@ -1,0 +1,6 @@
+# Local presentation image built with backend/Dockerfile.ml-update.
+services:
+  api:
+    image: vista-api:teacher-demo
+  worker:
+    image: vista-api:teacher-demo

@@ -1,0 +1,19 @@
+services:
+  api:
+    environment:
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+    build:
+      context: .
+      dockerfile: backend/Dockerfile.ml
+    volumes:
+      - ./artifacts:/models:ro
+  worker:
+    environment:
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+    build:
+      context: .
+      dockerfile: backend/Dockerfile.ml
+    volumes:
+      - ./artifacts:/models:ro

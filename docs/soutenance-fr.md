@@ -1,0 +1,39 @@
+# Vista — déroulé de soutenance
+
+Ouvrir **http://127.0.0.1:8082**. La démonstration principale utilise RWF-2000 et les candidats `rwf-transfer-validation-v1`. Les vidéos `demo-rwf2000-transfer-*` sont déjà préparées avec leurs analyses. Aucun téléchargement n'est nécessaire.
+
+## Démonstration en six minutes
+
+1. **Vue générale — 30 secondes.** Présenter le besoin : transformer une vidéo en séquences à vérifier par un humain. Montrer la bibliothèque réelle et l'activité du traitement.
+2. **Experiments — 90 secondes.** Ouvrir R3D–18, expliquer les convolutions 3D et le transfert depuis Kinetics. Montrer la courbe réelle, la matrice de confusion et les preuves JSON. Dire « 82,61 % de classifications correctes sur la validation interne », pas « sur le test ». Le rappel est de 85,62 % et le taux de faux positifs de 20,55 % : expliquer les deux types d'erreurs.
+3. **Méthode — 45 secondes.** Expliquer les six paires de copies exactes entre partitions officielles et la correction : 1 289 vidéos d'entraînement, 299 de validation, 400 de test. Les groupes de sources et empreintes rendent le protocole contrôlable, sans prouver l'indépendance de toutes les scènes.
+4. **Compare video — 60 secondes.** Comparer MobileNet–LSTM et R3D–18 sur le même fichier de démonstration. Montrer les scores, les intervalles et les temps réellement mesurés. Deux exemples ne constituent pas un benchmark.
+5. **Vérification humaine — 60 secondes.** Ouvrir un intervalle, lire l'extrait, puis confirmer ou rejeter avec une note. Montrer l'historique horodaté. Les noms de vérificateurs sont déclaratifs dans cette installation locale.
+6. **Rapport — 45 secondes.** Ouvrir l'export d'une analyse terminée, puis « Print / save as PDF ». Montrer modèle, configuration, intervalles et décisions. Terminer par les limites et la prochaine expérience utile.
+
+## Les arguments à défendre
+
+- **Démarche expérimentale :** les résultats initiaux insuffisants restent visibles. Le transfert améliore la balanced accuracy de validation de 70,50 % pour le C3D initial à 82,54 % pour R3D–18, sur la même partition. Ce sont des architectures et préentraînements différents, pas un effet isolé d'un seul hyperparamètre.
+- **Analyse des échecs :** les essais de régularisation v2 n'ont pas passé le critère de promotion fixé à l'avance. Le modèle linéaire réduit les fausses alertes mais manque davantage de violences. Voir [les résultats](regularization-results.md).
+- **Produit complet :** chargement, normalisation vidéo, file asynchrone, versions de modèles, scores temporels, extraits, décisions humaines et rapport traçable.
+- **Maîtrise des ressources :** calcul CPU, représentations gelées mises en cache, arrêt anticipé et expériences de taille adaptée au portable.
+
+## Réponses aux questions probables
+
+**Pourquoi pas annoncer une précision finale de 90 % ?** Parce que les mesures disponibles ne le justifient pas. L'AUC de validation de 0,906 n'est pas une accuracy de 90,6 %.
+
+**Le système localise-t-il précisément la violence ?** Il propose des intervalles à partir de fenêtres vidéo. Les annotations sont au niveau vidéo ; aucune précision de localisation temporelle n'a été établie.
+
+**Est-il prêt pour une installation réelle ?** C'est un prototype local pour vidéos enregistrées. Il reste à valider sur des scènes indépendantes, calibrer les scores et mesurer la capacité sur le matériel cible. L'exposition publique nécessite une authentification et des contrôles d'accès.
+
+**Que faire ensuite ?** Figer le modèle et le seuil avant une évaluation sur de nouvelles scènes indépendantes. Un affinage partiel du backbone peut être étudié dans un protocole séparé, sans transformer l'ancien test en jeu de réglage.
+
+## Préparation locale
+
+Si les conteneurs sont arrêtés, depuis Git Bash à la racine :
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.ml.yml -f docker-compose.teacher.yml up -d --no-build
+```
+
+Vérifier la page System, les deux vidéos de démonstration et un rapport avant le passage. Le rendu interactif n'a pas pu être vérifié par l'agent faute de navigateur connecté ; prévoir une répétition sur le navigateur du portable.

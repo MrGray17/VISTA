@@ -1,0 +1,10 @@
+# Local incremental build after the full CPU ML runtime has been verified.
+# Tag the currently verified API image as vista-ml-runtime:verified first.
+FROM vista-ml-runtime:verified
+USER root
+COPY backend/app /srv/app
+COPY backend/migrations /srv/migrations
+COPY backend/alembic.ini /srv/alembic.ini
+COPY ml/vista_ml /usr/local/lib/python3.12/site-packages/vista_ml
+USER 10001
+WORKDIR /srv

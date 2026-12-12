@@ -1,0 +1,24 @@
+[project]
+name = "vista-backend"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["fastapi==0.115.12", "uvicorn==0.34.2", "sqlalchemy==2.0.40", "psycopg[binary]==3.2.6", "pydantic-settings==2.8.1", "python-multipart==0.0.20", "opencv-python-headless==4.11.0.86", "numpy==2.2.5", "alembic==1.15.2", "imageio-ffmpeg==0.6.0"]
+
+[project.optional-dependencies]
+dev = ["pytest==8.3.5", "httpx==0.28.1", "ruff==0.11.8", "mypy==1.15.0"]
+
+[build-system]
+requires = ["setuptools>=75,<81"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+exclude = ["migrations*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+

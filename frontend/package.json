@@ -1,0 +1,29 @@
+{
+  "name": "vista-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc -b && vite build",
+    "lint": "eslint src",
+    "test": "node --experimental-strip-types --test src/api.test.mjs"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5.74.4",
+    "lucide-react": "0.468.0",
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "recharts": "2.15.3"
+  },
+  "devDependencies": {
+    "@types/react": "19.0.12",
+    "@types/react-dom": "19.0.4",
+    "@typescript-eslint/eslint-plugin": "^8.31.1",
+    "@typescript-eslint/parser": "^8.31.1",
+    "@vitejs/plugin-react": "4.4.1",
+    "eslint": "9.39.5",
+    "typescript": "5.8.3",
+    "vite": "6.4.6"
+  }
+}
