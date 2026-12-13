@@ -27,6 +27,14 @@ five score windows each, readable incident clips and report exports.
 
 ## Corrections found during testing
 
+On 2026-12-13, the four browser tests pass again. Eight additional live research
+views cover both transfer models, both themes and both viewports with completed
+AIRTLab evidence. They verify exact equality between local recorded reports, API
+responses and JSON downloads, actual rendered percentages, preserved validation
+metadata, no root overflow, no JavaScript errors and no detected axe violations.
+Selected desktop-light and mobile-dark cards were visually reviewed. Local
+captures and the verification JSON remain in `data/reports/browser/airtlab120/`.
+
 - The page index's opacity lowered actual light-theme contrast below the static
   token check; removing that opacity corrects the rendered contrast.
 - The brand and footage cards had accessible names that omitted visible text.

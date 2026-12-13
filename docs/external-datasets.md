@@ -13,7 +13,14 @@ screening, thresholds and reporting limits.
 | [Movies Fight, version 1 mirror](https://www.kaggle.com/datasets/naveenk903/movies-fight-detection-dataset) | 200 nominal; 201 in the audited mirror | 466 MB announced by Kaggle; script caps transfer at 500 MB | Licence marked Unknown; keep local, check source conditions |
 | [Violent-Flows, authors' page](https://www.openu.ac.il/home/hassner/data/violentflows/) | 246 | approximately 167 MB reported in [this dataset comparison](https://ojs.cvut.cz/ojs/index.php/ap/article/download/9725/7400/45272) | Authors' request form supplies FTP credentials; exact transfer size pending verification |
 
-The sum of reported downloads is approximately 725 MB; extracted data and archives
+AIRTLab adds a predeclared **120-clip cam2 subset** of its 350-clip corpus:
+60 clips per class, exactly **345,502,297 video bytes**. The publisher releases it
+for research/education with citation. See [the acquisition guide](airtlab-acquisition.md)
+and [its separate frozen protocol](airtlab-external-protocol.md). The complete
+1.1 GB video corpus is not downloaded. Git tree and blob hashes pin the subset.
+
+The three tabulated reported downloads total approximately 725 MB; AIRTLab adds
+345.5 MB for the selected original clips. Extracted data and archives
 require additional disk space. Do not run multiple downloads of the same output
 file concurrently. Do not treat the secondary Violent-Flows size as a publisher
 checksum or a verified local archive size.
@@ -89,3 +96,13 @@ MobileNet-LSTM accuracy is 53.03%. The initial raw-count failure is preserved an
 an append-only [source admission addendum](movies-source-audit-addendum.md) was
 recorded before inference. All extracted videos match their ZIP members and pass
 full decoding. See [the full report](movies-external-results.md).
+
+## Completed AIRTLab subset evaluation
+
+All 120 predeclared original cam2 clips are downloaded and fully audited;
+60 per class remain after the fixed overlap screen against all four earlier
+source corpora. Both frozen models achieve only **51.67% accuracy**. R3D-18 has
+86.67% recall but 83.33% FPR; MobileNet-LSTM has 23.33% recall and 20.00% FPR.
+These failures are preserved, with conditional native-recording bootstrap
+intervals and unchanged thresholds. See [the results and limitations](airtlab-external-results.md).
+This is a 120-clip subset of the 350-clip corpus, not the full AIRTLab benchmark.

@@ -38,7 +38,7 @@ Si les conteneurs sont arrêtés, depuis Git Bash à la racine :
 docker compose -f docker-compose.yml -f docker-compose.ml.yml -f docker-compose.teacher.yml up -d --no-build
 ```
 
-Vérifier la page System, les deux vidéos de démonstration et un rapport avant le passage. Le rendu interactif n'a pas pu être vérifié par l'agent faute de navigateur connecté ; prévoir une répétition sur le navigateur du portable.
+Vérifier la page System, les deux vidéos de démonstration et un rapport avant le passage. La vérification dans Edge en mode headless couvre les huit pages, les deux thèmes et les vues ordinateur/mobile, avec lecture vidéo réelle et fermeture du dialogue de revue. Voir [les contrôles et leurs limites](browser-verification.md). Répéter aussi la présentation à voix haute.
 
 ## Validation externe suppl?mentaire
 
@@ -54,3 +54,19 @@ Sur le miroir Movies, l'audit trouve 201 fichiers et trois copies exactes ; les
 Le rappel R3D est de 86,87 %, avec 39,39 % de faux positifs. Pr?senter ce r?sultat
 comme un changement de domaine, avec des sources et codecs confondus avec les
 classes, et non comme une validation CCTV. Voir [le rapport Movies](movies-external-results.md).
+
+## Échec de généralisation sur AIRTLab
+
+Présenter aussi le test AIRTLab : 120 vidéos cam2 choisies avant les scores,
+60 par classe, seulement 345,5 Mo. Les deux modèles obtiennent **51,67 %**,
+proche de la référence à 50 %. R3D–18 détecte 52 scènes violentes sur 60,
+mais déclenche 50 fausses alertes sur 60 scènes non violentes. Le CNN–LSTM
+manque 46 scènes violentes. Ce résultat interdit de présenter le système comme
+prêt pour la vidéosurveillance.
+
+Expliquer les différences : scènes jouées, même salle, petit groupe d'acteurs,
+gestes amicaux difficiles et armes simulées. Ces facteurs sont des limites,
+pas une explication causale démontrée. Les seuils restent figés ; aucune donnée
+de ce test ne sert à entraîner ou sélectionner un nouveau modèle.
+Voir [le rapport complet](airtlab-external-results.md) et montrer la carte
+AIRTLab dans Experiments, avec ses preuves JSON téléchargeables.

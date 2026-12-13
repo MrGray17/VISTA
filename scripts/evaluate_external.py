@@ -20,13 +20,24 @@ sys.path.insert(0, str(ROOT / "ml"))
 import cv2  # noqa: E402
 import numpy as np  # noqa: E402
 from vista_ml.data import checksum, load_manifest, safe_path  # noqa: E402
+from vista_ml.airtlab import COMMIT as AIRTLAB_COMMIT, select_cohort  # noqa: E402
 from vista_ml.evaluate import metrics  # noqa: E402
 from vista_ml.inference import TrainedDetector, read_registry  # noqa: E402
-from vista_ml.scene_audit import fingerprints, overlapping_sources, video_fingerprints  # noqa: E402
+from vista_ml.scene_audit import (  # noqa: E402
+    fingerprints,
+    overlapping_sources,
+    video_fingerprints,
+    sample_video_frames,
+)
 from vista_ml.transfer import load_rgb, write  # noqa: E402
 from run_rwf_experiment import group_intervals  # noqa: E402
 
 PROFILES = {
+    "airtlab120": dict(
+        count=120,
+        per_class=60,
+        source="https://github.com/airtlab/A-Dataset-for-Automatic-Violence-Detection-in-Videos",
+    ),
     "scfd": dict(
         count=300,
         per_class=150,
@@ -120,7 +131,7 @@ def verify_extracted_movies(root, archive):
     return count
 
 
-def references():
+def references(include_external=False):
     cache_path = ROOT / "data/cache/scene-fingerprints-v1.json"
     cached = json.loads(cache_path.read_text()) if cache_path.exists() else {}
     items = []
@@ -142,6 +153,37 @@ def references():
                 write(cache_path, cached)
                 print(f"Reference scenes: {len(items)} audited", flush=True)
     write(cache_path, cached)
+    if include_external:
+        for dataset, folder in [
+            (
+                "scfd",
+                "fight-detection-surv-dataset-ff83b7c521e5ca4eb67a212cc42dbc54f39d6290",
+            ),
+            ("movies", "movies"),
+        ]:
+            audit = json.loads(
+                (
+                    ROOT / f"artifacts/reports/external-{dataset}/data-audit.json"
+                ).read_text()
+            )
+            rows = audit["videos"] + audit["exclusions"]
+            if len(rows) != audit["raw_videos"] or len(
+                {r["relative_path"] for r in rows}
+            ) != len(rows):
+                raise ValueError("Incomplete external reference audit")
+            for row in rows:
+                source = safe_path(
+                    ROOT / "data/datasets" / folder, row["relative_path"]
+                )
+                if checksum(source) != row["sha256"]:
+                    raise ValueError("External reference footage changed after audit")
+                items.append(
+                    dict(
+                        video_id=row["video_id"],
+                        sha256=row["sha256"],
+                        hashes=row["hashes"],
+                    )
+                )
     return items
 
 
@@ -158,7 +200,7 @@ def label_of(path, root):
     return labels.pop()
 
 
-def audit_external(dataset, root, reference, output):
+def audit_external(dataset, root, reference, output, cohort=None):
     paths = sorted(
         p
         for p in root.rglob("*")
@@ -168,6 +210,10 @@ def audit_external(dataset, root, reference, output):
     if len(paths) != profile["count"]:
         raise ValueError(f"Expected {profile['count']} videos, found {len(paths)}")
     tree = None
+    if dataset == "airtlab120":
+        if cohort is None:
+            raise ValueError("Pinned AIRTLab inventory is required")
+        tree = {r["path"]: dict(sha=r["git_blob_sha1"], size=r["size"]) for r in cohort}
     if dataset == "scfd":
         tree = json.loads((ROOT / "data/scfd-source-tree.json").read_text())
         if tree["sha"] != "ff83b7c521e5ca4eb67a212cc42dbc54f39d6290":
@@ -176,7 +222,7 @@ def audit_external(dataset, root, reference, output):
     source_hashes = {r["sha256"] for r in reference}
     reference_hashes = np.asarray([r["hashes"] for r in reference], dtype=np.uint64)
     rows, excluded, seen, raw_counts = [], [], {}, Counter()
-    for path in paths:
+    for source_index, path in enumerate(paths, 1):
         relative = path.relative_to(root).as_posix()
         label = label_of(path, root)
         raw_counts[label] += 1
@@ -193,20 +239,24 @@ def audit_external(dataset, root, reference, output):
                 raise ValueError(f"Publisher blob mismatch: {relative}")
         digest = checksum(path)
         # Decode every frame, then separately fingerprint the fixed temporal sample.
-        capture = cv2.VideoCapture(str(path))
-        count = 0
-        try:
-            expected = int(capture.get(cv2.CAP_PROP_FRAME_COUNT))
-            while True:
-                ok, _ = capture.read()
-                if not ok:
-                    break
-                count += 1
-            if count <= 0 or count != expected:
-                raise ValueError(f"Incomplete video decode: {relative}")
-        finally:
-            capture.release()
-        hashes = fingerprints(load_rgb(path, 8))
+        if dataset == "airtlab120":
+            sampled, count = sample_video_frames(path, 8, full_decode=True)
+            hashes = fingerprints(sampled)
+        else:
+            capture = cv2.VideoCapture(str(path))
+            count = 0
+            try:
+                expected = int(capture.get(cv2.CAP_PROP_FRAME_COUNT))
+                while True:
+                    ok, _ = capture.read()
+                    if not ok:
+                        break
+                    count += 1
+                if count <= 0 or count != expected:
+                    raise ValueError(f"Incomplete video decode: {relative}")
+            finally:
+                capture.release()
+            hashes = fingerprints(load_rgb(path, 8))
         matches = overlapping_sources(hashes, reference_hashes)
         reason = None
         if digest in source_hashes:
@@ -228,6 +278,10 @@ def audit_external(dataset, root, reference, output):
             frames=count,
             hashes=hashes.tolist(),
         )
+        if dataset == "airtlab120":
+            row["source_group_id"] = next(
+                r["source_group_id"] for r in cohort if r["path"] == relative
+            )
         if reason:
             excluded.append(
                 dict(
@@ -238,6 +292,11 @@ def audit_external(dataset, root, reference, output):
             )
         else:
             rows.append(row)
+        if dataset == "airtlab120" and source_index % 10 == 0:
+            print(
+                f"AIRTLab source audit: {source_index}/{len(paths)} fully decoded and fingerprinted",
+                flush=True,
+            )
     if raw_counts != profile.get(
         "class_counts", {0: profile["per_class"], 1: profile["per_class"]}
     ):
@@ -252,7 +311,7 @@ def audit_external(dataset, root, reference, output):
         return i
 
     hashes = np.asarray([r["hashes"] for r in rows], dtype=np.uint64)
-    if len(rows):
+    if len(rows) and dataset != "airtlab120":
         for i, row in enumerate(rows):
             for j in overlapping_sources(
                 np.asarray(row["hashes"], dtype=np.uint64), hashes
@@ -270,6 +329,11 @@ def audit_external(dataset, root, reference, output):
         videos=rows,
         caveat="Perceptual screening cannot establish full scene/camera or pretraining independence",
     )
+    if dataset == "airtlab120":
+        audit["source_corpus_videos"] = 350
+        audit["grouping"] = (
+            "Publisher class/recording identity; cam2 only; shared room and actors remain confounders"
+        )
     write(output / "data-audit.json", audit)
     if any(sum(r["label"] == label for r in rows) < 10 for label in [0, 1]):
         raise ValueError("Insufficient eligible external material; see audit")
@@ -293,6 +357,9 @@ def main():
     parser.add_argument("dataset", choices=PROFILES, nargs="?")
     parser.add_argument("root", type=Path, nargs="?")
     parser.add_argument("--archive", type=Path)
+    parser.add_argument(
+        "--inventory", type=Path, help="Pinned publisher tree for the AIRTLab subset"
+    )
     parser.add_argument("--prepare-references", action="store_true")
     args = parser.parse_args()
     import torch
@@ -301,8 +368,13 @@ def main():
     if args.prepare_references:
         references()
         return
-    if not args.dataset or not args.root or not args.archive:
-        parser.error("dataset, root and --archive are required")
+    if not args.dataset or not args.root:
+        parser.error("dataset and root are required")
+    is_airtlab = args.dataset == "airtlab120"
+    if is_airtlab and (not args.inventory or args.archive):
+        parser.error("AIRTLab requires --inventory instead of --archive")
+    if not is_airtlab and (not args.archive or args.inventory):
+        parser.error("This dataset requires --archive instead of --inventory")
     output = ROOT / f"artifacts/reports/external-{args.dataset}"
     artifacts = ROOT / "artifacts"
     entries = [
@@ -316,13 +388,35 @@ def main():
         "r3d_18": 0.41,
     }:
         raise ValueError("Unexpected frozen entries")
+    protocol = ROOT / (
+        "docs/airtlab-external-protocol.md"
+        if is_airtlab
+        else "docs/external-evaluation-protocol.md"
+    )
     selection = dict(
         entries=entries,
         dataset=args.dataset,
         source=PROFILES[args.dataset]["source"],
-        protocol_sha256=checksum(ROOT / "docs/external-evaluation-protocol.md"),
-        archive_sha256=checksum(args.archive),
+        protocol_sha256=checksum(protocol),
     )
+    cohort = None
+    if is_airtlab:
+        cohort = select_cohort(json.loads(args.inventory.read_text()))
+        selection.update(
+            publisher_commit=AIRTLAB_COMMIT,
+            source_inventory_sha256=checksum(args.inventory),
+            reference_audits_sha256={
+                p: checksum(ROOT / p)
+                for p in [
+                    "data/rwf-audit.json",
+                    "data/hockey-audit.json",
+                    "artifacts/reports/external-scfd/data-audit.json",
+                    "artifacts/reports/external-movies/data-audit.json",
+                ]
+            },
+        )
+    else:
+        selection["archive_sha256"] = checksum(args.archive)
     frozen = output / "frozen-selection.json"
     if frozen.exists():
         previous = json.loads(frozen.read_text())
@@ -343,7 +437,13 @@ def main():
             != PROFILES["movies"]["count"]
         ):
             raise ValueError("Movies archive inventory mismatch")
-    rows = audit_external(args.dataset, args.root.resolve(), references(), output)
+    rows = audit_external(
+        args.dataset,
+        args.root.resolve(),
+        references(include_external=is_airtlab),
+        output,
+        cohort,
+    )
     for entry in entries:
         folder = output / entry["model_id"]
         if (folder / "metrics.json").exists():
@@ -356,7 +456,12 @@ def main():
         detector.load()
         predictions = []
         for index, row in enumerate(rows, 1):
-            rgb = load_rgb(safe_path(args.root, row["relative_path"]), entry["frames"])
+            source = safe_path(args.root, row["relative_path"])
+            rgb = (
+                sample_video_frames(source, entry["frames"])[0]
+                if is_airtlab
+                else load_rgb(source, entry["frames"])
+            )
             prediction = detector.predict(
                 SimpleNamespace(frames=rgb, start=0.0, end=1.0)
             )
@@ -399,6 +504,13 @@ def main():
         )
         if source_admission_sha256 is not None:
             report["source_admission_sha256"] = source_admission_sha256
+        if is_airtlab:
+            report.update(
+                source_corpus_videos=350,
+                source_inventory_sha256=selection["source_inventory_sha256"],
+                reference_audits_sha256=selection["reference_audits_sha256"],
+                scope="External predeclared 120-clip cam2 subset of AIRTLab (350 total clips); publisher event groups; shared room/actors and pretraining independence not certified",
+            )
         write(folder / "metrics.json", report)
         print(json.dumps(report), flush=True)
 

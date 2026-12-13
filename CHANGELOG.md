@@ -1,3 +1,10 @@
+# AIRTLab small-cohort evaluation - 2026-12-13
+
+- Add a user-run, resumable downloader for a predeclared 120-clip cam2 subset (345.5 MB), with publisher Git tree/blob verification and cancellation of its own transfers.
+- Complete full decoding and overlap screening against all four earlier corpora, retaining 120 clips with native recording groups. Preserve checkpoints and thresholds; publish both 51.67% accuracy outcomes and their sharply different error profiles.
+- Add a sequential reader with generated-video and real-source equivalence checks, separately labelled API/UI evidence, numerical figures and a repeatable consistency auditor for all three completed external cohorts.
+- Verify 31 ML tests, 17 backend tests, three frontend tests, Ruff/mypy/lint/build and eight additional live desktop/mobile/theme/model evidence views. Keep footage, weights and AGENTS.md out of Git.
+
 # Movies mirror external evaluation ? 2026-12-12
 
 - Audit the complete 465,677,291-byte Movies archive and verify all extracted video hashes against its ZIP members.

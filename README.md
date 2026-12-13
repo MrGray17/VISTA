@@ -5,7 +5,10 @@ Small external datasets and Git Bash acquisition/evaluation commands are in
 [the external guide](docs/external-datasets.md). The [completed SCFD external evaluation](docs/scfd-external-results.md) reaches
 78.60% accuracy for R3D-18 on 229 clips after heuristic overlap screening. The separate
 [Movies mirror evaluation](docs/movies-external-results.md) is also complete: R3D-18
-accuracy 73.74% on 198 audited clips. Violent-Flows still requires author-provided access.
+accuracy 73.74% on 198 audited clips. The [AIRTLab cam2 subset test](docs/airtlab-external-results.md)
+is complete on 120 clips (345.5 MB): both models reach only 51.67% accuracy,
+revealing a substantial generalization failure. No threshold or model is retuned.
+Violent-Flows still requires author-provided access.
 
 **Violence Identification through Spatio-Temporal Analysis** — Beyond watching. Understanding.
 

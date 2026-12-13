@@ -22,9 +22,10 @@ def test_fingerprints_preserve_resized_scene_and_detect_different_pattern():
     assert fingerprints([np.rot90(frame).copy()])[0] != hashes[0]
 
 
-def test_sequential_reference_fingerprints_match_uniform_seeking(tmp_path):
+@pytest.mark.parametrize("samples", [8, 16, 32])
+def test_sequential_reference_fingerprints_match_uniform_seeking(tmp_path, samples):
     import cv2
-    from vista_ml.scene_audit import video_fingerprints
+    from vista_ml.scene_audit import video_fingerprints, sample_video_frames
     from vista_ml.transfer import load_rgb
 
     path = tmp_path / "scene.avi"
@@ -35,5 +36,10 @@ def test_sequential_reference_fingerprints_match_uniform_seeking(tmp_path):
         writer.write(rng.integers(0, 256, (48, 64, 3), dtype=np.uint8))
     writer.release()
     np.testing.assert_array_equal(
-        video_fingerprints(path), fingerprints(load_rgb(path, 8))
+        video_fingerprints(path, samples), fingerprints(load_rgb(path, samples))
     )
+    expected = load_rgb(path, samples)
+    for full in [False, True]:
+        actual, count = sample_video_frames(path, samples, full_decode=full)
+        assert count == 23
+        np.testing.assert_array_equal(actual, expected)

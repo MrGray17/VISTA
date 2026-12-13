@@ -115,7 +115,7 @@ def safe_file(relative: str) -> Path:
 
 def external_reports(entry):
     reports = {}
-    for dataset in ["scfd", "movies", "violentflows"]:
+    for dataset in ["scfd", "movies", "violentflows", "airtlab120"]:
         path = safe_file(f"reports/external-{dataset}/{entry['model_id']}/metrics.json")
         if path.is_file():
             report = json.loads(path.read_text())
@@ -185,7 +185,7 @@ def experiment_evidence(model_id: str, version: str, kind: str):
     )
     if not entry:
         raise HTTPException(404, "Experiment not found")
-    if kind in {"external-scfd", "external-movies", "external-violentflows"}:
+    if kind in {"external-scfd", "external-movies", "external-violentflows", "external-airtlab120"}:
         dataset = kind.removeprefix("external-")
         if dataset not in external_reports(entry):
             raise HTTPException(404, "Matching external evidence unavailable")

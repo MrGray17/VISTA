@@ -16,11 +16,11 @@ def fingerprints(frames):
     return np.asarray(values, dtype=np.uint64)
 
 
-def video_fingerprints(path, samples=8):
-    """Decode sequentially to avoid repeated keyframe seeks on laptop CPUs."""
-    capture = cv2.VideoCapture(
-        str(path), cv2.CAP_FFMPEG, [cv2.CAP_PROP_N_THREADS, 1]
-    )
+def sample_video_frames(path, samples=8, full_decode=False):
+    """Read uniform RGB samples in one pass; optionally retrieve/check every frame."""
+    if samples < 1:
+        raise ValueError("At least one sample is required")
+    capture = cv2.VideoCapture(str(path), cv2.CAP_FFMPEG, [cv2.CAP_PROP_N_THREADS, 1])
     try:
         count = int(capture.get(cv2.CAP_PROP_FRAME_COUNT))
         if count <= 0:
@@ -28,16 +28,29 @@ def video_fingerprints(path, samples=8):
         positions = np.linspace(0, count - 1, samples).astype(int).tolist()
         wanted, decoded = set(positions), {}
         for index in range(count):
-            if not capture.grab():
-                raise ValueError(f"Scene reference decode failed: {path}")
+            if full_decode:
+                ok, frame = capture.read()
+            else:
+                ok = capture.grab()
+                frame = None
+            if not ok:
+                raise ValueError(f"Video decode failed at frame {index}: {path}")
             if index in wanted:
-                ok, frame = capture.retrieve()
-                if not ok:
-                    raise ValueError(f"Scene reference retrieval failed: {path}")
+                if not full_decode:
+                    ok, frame = capture.retrieve()
+                    if not ok:
+                        raise ValueError(f"Video frame retrieval failed: {path}")
                 decoded[index] = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-        return fingerprints([decoded[index] for index in positions])
+        if full_decode and capture.read()[0]:
+            raise ValueError(f"Decoded frame count exceeds metadata: {path}")
+        return np.stack([decoded[index] for index in positions]), count
     finally:
         capture.release()
+
+
+def video_fingerprints(path, samples=8):
+    frames, _ = sample_video_frames(path, samples)
+    return fingerprints(frames)
 
 
 def overlapping_sources(candidate, reference, max_distance=6, min_frames=2):

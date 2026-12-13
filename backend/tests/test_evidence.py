@@ -73,3 +73,11 @@ def test_additional_evaluation_preserves_original_scope_and_checks_artifact(tmp_
         presentation.experiment_evidence("r3d_18", "fixture", "external-scfd").media_type
         == "application/json"
     )
+    subset = tmp_path / "reports/external-airtlab120/r3d_18"
+    subset.mkdir(parents=True)
+    (subset / "metrics.json").write_text(json.dumps(report))
+    assert presentation.external_reports(entry)["airtlab120"] == report
+    assert (
+        presentation.experiment_evidence("r3d_18", "fixture", "external-airtlab120").media_type
+        == "application/json"
+    )
