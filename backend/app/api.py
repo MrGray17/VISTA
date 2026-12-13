@@ -17,7 +17,6 @@ from sqlalchemy import case, func, select, text
 from app.config import settings
 from app.db import Alert, AnalysisJob, Incident, ReviewEvent, SessionLocal, Video, utcnow
 from app.video import inspect_video, normalize_video
-from starlette.concurrency import run_in_threadpool
 from app.registry import available_models, resolve
 
 app = FastAPI(title="Vista API", version="0.1.0")
@@ -174,7 +173,7 @@ def ready():
 
 
 @app.post("/api/v1/videos", status_code=201)
-async def upload_video(file: UploadFile = File(...)):
+def upload_video(file: UploadFile = File(...)):
     filename = Path(file.filename or "video").name[:255]
     if Path(filename).suffix.lower() not in {".mp4", ".avi", ".mov", ".mkv", ".webm"}:
         raise HTTPException(415, "Unsupported video extension")
@@ -186,7 +185,7 @@ async def upload_video(file: UploadFile = File(...)):
     size = 0
     try:
         with path.open("wb") as output:
-            while chunk := await file.read(1024 * 1024):
+            while chunk := file.file.read(1024 * 1024):
                 size += len(chunk)
                 if size > settings.max_upload_mb * 1024 * 1024:
                     raise HTTPException(413, "Video exceeds upload limit")
@@ -194,9 +193,9 @@ async def upload_video(file: UploadFile = File(...)):
         if size == 0:
             raise HTTPException(400, "Empty video")
         try:
-            await run_in_threadpool(inspect_video, path)
-            await run_in_threadpool(normalize_video, path, normalized)
-            metadata = await run_in_threadpool(inspect_video, normalized)
+            inspect_video(path)
+            normalize_video(path, normalized)
+            metadata = inspect_video(normalized)
         except ValueError as error:
             raise HTTPException(422, str(error)) from error
         with SessionLocal.begin() as db:
@@ -327,13 +326,15 @@ def list_analyses(
         query = select(AnalysisJob)
         if video_id:
             query = query.where(AnalysisJob.video_id == video_id)
-        rows = db.scalars(
-            query.order_by(AnalysisJob.created_at.desc(), AnalysisJob.id)
+        rows = db.execute(
+            query.join(Video, Video.id == AnalysisJob.video_id)
+            .add_columns(Video.filename)
+            .order_by(AnalysisJob.created_at.desc(), AnalysisJob.id)
             .offset(offset)
             .limit(limit)
         ).all()
         return {
-            "items": [job_json(j) for j in rows],
+            "items": [job_json(job) | {"video_filename": filename} for job, filename in rows],
             "total": db.scalar(select(func.count()).select_from(query.subquery())),
         }
 
@@ -469,11 +470,15 @@ def list_incidents(
             query = query.where(Incident.job_id == job_id)
         if review_status:
             query = query.where(Incident.review_status == review_status)
-        rows = db.scalars(
-            query.order_by(Incident.created_at.desc(), Incident.id).offset(offset).limit(limit)
+        rows = db.execute(
+            query.join(Video, Video.id == Incident.video_id)
+            .add_columns(Video.filename)
+            .order_by(Incident.created_at.desc(), Incident.id)
+            .offset(offset)
+            .limit(limit)
         ).all()
         return {
-            "items": [incident_json(i) for i in rows],
+            "items": [incident_json(i) | {"video_filename": filename} for i, filename in rows],
             "total": db.scalar(select(func.count()).select_from(query.subquery())),
         }
 
@@ -525,17 +530,21 @@ def review_incident(incident_id: str, body: ReviewRequest):
 @app.get("/api/v1/alerts")
 def list_alerts(limit: int = Query(20, ge=1, le=100)):
     with SessionLocal() as db:
-        rows = db.scalars(select(Alert).order_by(Alert.created_at.desc()).limit(limit)).all()
+        rows = db.execute(
+            select(Alert, Incident.model_id).join(Incident)
+            .order_by(Alert.created_at.desc(), Alert.id).limit(limit)
+        ).all()
         return {
             "items": [
                 {
                     "id": a.id,
                     "incident_id": a.incident_id,
                     "kind": a.kind,
+                    "model_id": model_id,
                     "read": a.read,
                     "created_at": a.created_at,
                 }
-                for a in rows
+                for a, model_id in rows
             ]
         }
 

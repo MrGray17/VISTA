@@ -42,6 +42,7 @@ def test_upload_analysis_review_delete(tmp_path, monkeypatch):
     response = client.post("/api/v1/analyses", json={"video_id": video_id})
     assert response.status_code == 202, response.text
     job_id = response.json()["id"]
+    assert client.get(f"/api/v1/analyses?video_id={video_id}").json()["items"][0]["video_filename"] == "sample.mp4"
     assert claim_job("test-worker") == job_id
     process_job(job_id, "test-worker")
     assert client.get(f"/api/v1/analyses/{job_id}").json()["status"] == "COMPLETED"
@@ -54,6 +55,9 @@ def test_upload_analysis_review_delete(tmp_path, monkeypatch):
     own = [i for i in incidents if i["job_id"] == job_id]
     assert len(own) == 1
     incident = own[0]
+    assert incident["video_filename"] == "sample.mp4"
+    alert = next(a for a in client.get("/api/v1/alerts").json()["items"] if a["incident_id"] == incident["id"])
+    assert alert["model_id"] == "mock"
     assert incident["start_seconds"] >= 0
     assert incident["end_seconds"] <= 5
     assert client.get(f"/api/v1/incidents/{incident['id']}/clip").status_code == 200

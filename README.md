@@ -1,5 +1,7 @@
 # Vista
 
+[Local release and demonstration checklist](docs/local-release.md).
+
 Frozen transfer-model evaluation is documented in [the exploratory test report](docs/transfer-test-results.md).
 Small external datasets and Git Bash acquisition/evaluation commands are in
 [the external guide](docs/external-datasets.md). The [completed SCFD external evaluation](docs/scfd-external-results.md) reaches

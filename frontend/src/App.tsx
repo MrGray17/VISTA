@@ -17,6 +17,7 @@ const ScoreChart = lazy(() => import('./ScoreChart'))
 
 type Page = 'overview' | 'videos' | 'incidents' | 'models' | 'settings' | 'analytics' | 'compare' | 'experiments'
 const formatTime = (seconds: number) => `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${Math.floor(seconds % 60).toString().padStart(2, '0')}`
+const activeJob = (job: Job) => job.status === 'PENDING' || job.status === 'PROCESSING'
 
 export default function App() {
   const [page, setPage] = useState<Page>(()=>{const value=window.location.hash.slice(1);return ['overview','videos','incidents','models','settings','analytics','compare','experiments'].includes(value)?value as Page:'overview'})
@@ -39,16 +40,18 @@ export default function App() {
   const [noticeError,setNoticeError] = useState(false)
   const [uploading,setUploading] = useState(false)
   const player = useRef<HTMLVideoElement>(null)
-  const seekTarget = useRef<number | null>(null)
+  const seekTarget = useRef<{ videoId: string; seconds: number } | null>(null)
   const client = useQueryClient()
-  const stats = useQuery({ queryKey: ['stats'], queryFn: api.stats, refetchInterval: 3000 })
-  const videos = useQuery({ queryKey: ['videos',videoOffset,search], queryFn: ()=>api.videos(videoOffset,search), enabled:page!=='overview', refetchInterval: 5000 })
-  const overviewVideos = useQuery({queryKey:['videos',0,''],queryFn:()=>api.videos(0,''),enabled:page==='overview',refetchInterval:page==='overview'?5000:false})
-  const jobs = useQuery({ queryKey: ['jobs'], queryFn: ()=>api.jobs(), refetchInterval: 3000 })
-  const incidents = useQuery({ queryKey: ['incidents',incidentOffset,reviewFilter], queryFn: ()=>api.incidents(incidentOffset,reviewFilter==='ALL'?undefined:reviewFilter), refetchInterval: 3000 })
-  const alerts = useQuery({ queryKey: ['alerts'], queryFn: api.alerts, refetchInterval: 5000 })
-  const system = useQuery({queryKey:['system'],queryFn:api.system,refetchInterval:5000})
-  const models = useQuery({ queryKey: ['models'], queryFn: api.models })
+  const isOverview = page === 'overview'
+  const isLibrary = page === 'videos'
+  const stats = useQuery({ queryKey: ['stats'], queryFn: api.stats, refetchInterval: isOverview ? 3000 : 15000 })
+  const videos = useQuery({ queryKey: ['videos',videoOffset,search], queryFn: ()=>api.videos(videoOffset,search), enabled:isLibrary, refetchInterval:15000 })
+  const overviewVideos = useQuery({queryKey:['videos',0,''],queryFn:()=>api.videos(0,''),enabled:isOverview,refetchInterval:15000})
+  const jobs = useQuery({ queryKey: ['jobs'], queryFn: ()=>api.jobs(), enabled:isOverview, refetchInterval:query=>query.state.data?.items.some(activeJob) || stats.data?.active ? 3000 : 10000 })
+  const incidents = useQuery({ queryKey: ['incidents',incidentOffset,reviewFilter], queryFn: ()=>api.incidents(incidentOffset,reviewFilter==='ALL'?undefined:reviewFilter), enabled:page==='incidents', refetchInterval:5000 })
+  const alerts = useQuery({ queryKey: ['alerts'], queryFn: api.alerts, enabled:isOverview, refetchInterval:5000 })
+  const system = useQuery({queryKey:['system'],queryFn:api.system,refetchInterval:isOverview || page==='settings' ? 5000 : 15000})
+  const models = useQuery({ queryKey: ['models'], queryFn: api.models, enabled:isOverview || isLibrary || page==='models' })
   useEffect(()=>{
     if(modelKey || !models.data)return
     const available=models.data.items.filter(model=>model.available)
@@ -58,18 +61,18 @@ export default function App() {
       ?? available.find(model=>model.mode==='trained') ?? available[0]
     if(preferred){setModelKey(`${preferred.id}@${preferred.version}`);setThreshold(preferred.threshold ?? .7)}
   },[models.data,modelKey])
-  const videoJobs = useQuery({queryKey:['videoJobs',selected?.id,jobOffset],queryFn:()=>api.jobs(selected!.id,jobOffset),enabled:!!selected,refetchInterval:3000})
-  const requestedJob = useQuery({queryKey:['job',selectedJobId],queryFn:()=>api.job(selectedJobId!),enabled:!!selectedJobId,refetchInterval:query=>query.state.data?.status==='COMPLETED'?false:3000})
+  const videoJobs = useQuery({queryKey:['videoJobs',selected?.id,jobOffset],queryFn:()=>api.jobs(selected!.id,jobOffset),enabled:isLibrary && !!selected,refetchInterval:query=>query.state.data?.items.some(activeJob) ? 3000 : 10000})
+  const requestedJob = useQuery({queryKey:['job',selectedJobId],queryFn:()=>api.job(selectedJobId!),enabled:isLibrary && !!selectedJobId,refetchInterval:query=>query.state.data && activeJob(query.state.data) ? 3000 : false})
   useEffect(()=>{if(videos.data && videoOffset>0 && videoOffset>=videos.data.total)setVideoOffset(Math.max(0,Math.floor((videos.data.total-1)/20)*20))},[videos.data?.total,videoOffset])
   useEffect(()=>{if(incidents.data && incidentOffset>0 && incidentOffset>=incidents.data.total)setIncidentOffset(Math.max(0,Math.floor((incidents.data.total-1)/20)*20))},[incidents.data?.total,incidentOffset])
-  const allVideos = (page==='overview'?overviewVideos.data:videos.data)?.items ?? []
+  const allVideos = (isOverview ? overviewVideos.data : isLibrary ? videos.data : undefined)?.items ?? []
   const allJobs = jobs.data?.items ?? []
   const allIncidents = incidents.data?.items ?? []
   const selectedJob = selectedJobId ? (requestedJob.data?.video_id===selected?.id && requestedJob.data?.status==='COMPLETED' ? requestedJob.data : undefined) : videoJobs.data?.items.find(j=>j.status==='COMPLETED')
   const visibleIncidents = allIncidents.filter(i=>reviewFilter==='ALL'||i.review_status===reviewFilter)
-  const jobIncidents = useQuery({queryKey:['jobIncidents',selectedJob?.id],queryFn:()=>api.analysisIncidents(selectedJob!.id),enabled:!!selectedJob,refetchInterval:5000})
+  const jobIncidents = useQuery({queryKey:['jobIncidents',selectedJob?.id],queryFn:()=>api.analysisIncidents(selectedJob!.id),enabled:isLibrary && !!selectedJob,refetchInterval:15000})
   const analysisIncidents = jobIncidents.data ?? []
-  const predictions = useQuery({queryKey:['predictions',selectedJob?.id],queryFn:()=>api.predictions(selectedJob!.id),enabled:!!selectedJob,refetchInterval:5000})
+  const predictions = useQuery({queryKey:['predictions',selectedJob?.id],queryFn:()=>api.predictions(selectedJob!.id),enabled:isLibrary && !!selectedJob,staleTime:Infinity})
   const chosenModel = models.data?.items.find(m => `${m.id}@${m.version}` === modelKey)
   const activity = stats.data?.activity.map(point => ({
     date: new Date(`${point.date}T00:00:00Z`).toLocaleDateString(undefined, {weekday: 'short', timeZone: 'UTC'}),
@@ -85,11 +88,25 @@ export default function App() {
     finally { setBusy(false) }
   }
 
-  function openVideo(video: Video) { if(video.id!==selected?.id)setJobOffset(0);setSelected(video);setPage('videos') }
-  function seek(incident: Incident) {
+  function openVideo(video: Video) {
+    if (video.id !== selected?.id) setJobOffset(0)
+    if (seekTarget.current?.videoId !== video.id) seekTarget.current = null
+    setSelected(video)
+    setPage('videos')
+  }
+  async function openIncident(incident: Incident) {
+    const video = selected?.id === incident.video_id ? selected : await api.video(incident.video_id)
     setSelectedJobId(incident.job_id)
-    if(selected?.id===incident.video_id && player.current) {player.current.currentTime=incident.start_seconds;return}
-    void action(async()=>{const video=await api.video(incident.video_id);seekTarget.current=incident.start_seconds;openVideo(video)},'Incident opened')
+    if (selected?.id === video.id && player.current && player.current.readyState > 0) {
+      seekTarget.current = null
+      player.current.currentTime = incident.start_seconds
+    } else {
+      seekTarget.current = { videoId: video.id, seconds: incident.start_seconds }
+    }
+    openVideo(video)
+  }
+  function seek(incident: Incident) {
+    void action(() => openIncident(incident), 'Incident opened')
   }
 
   const nav = [
@@ -122,7 +139,7 @@ export default function App() {
         <div className="pageHeading"><div><div className="pageKicker"><span className="pageIndex">{String(nav.findIndex(item=>item.id===page)+1).padStart(2,'0')} /</span>{page==='models'?'EVALUATION':page==='settings'?'WORKSPACE':'OPERATIONS'}</div><h1>{title}</h1><p>{({overview:'Footage, analysis activity, and the review queue.',videos:'Upload footage and inspect analysis results.',incidents:'Review detected sequences and record your decision.',models:'Registered detectors and their measured evaluation results.',analytics:'Distributions calculated from workspace records.',settings:'Runtime availability and workspace preferences.',compare:'Run two detectors on identical footage and inspect their outputs.',experiments:'Training curves, dataset partitions, architecture and reproducibility evidence.'})[page]}</p></div><div className="headingActions">{page==='overview'&&<button className="primary" onClick={()=>setPage('videos')}><Film size={15}/> Add footage</button>}<span className="dateLabel">{new Intl.DateTimeFormat('en',{month:'short',day:'numeric',year:'numeric',timeZone:'Africa/Casablanca'}).format(new Date())}</span></div></div>
         {stats.data?.mock_mode&&<div className="demo"><span className="demoLabel">DEMO AVAILABLE</span><span>The mock detector generates synthetic results. Trained model results are labelled separately.</span></div>}
         {message&&<div className={`notice ${noticeError?'error':'successNotice'}`} role={noticeError?'alert':'status'}><span>{message}</span><button className="iconButton" aria-label="Dismiss notification" onClick={()=>setMessage('')}><X size={15}/></button></div>}
-        {(stats.isError||videos.isError||jobs.isError||incidents.isError)&&<div className="error" role="alert">The workspace could not be refreshed. Check the API connection and try again.</div>}
+        {(stats.isError || (isLibrary && videos.isError) || (isOverview && jobs.isError) || (page==='incidents' && incidents.isError))&&<div className="error" role="alert">The workspace could not be refreshed. Check the API connection and try again.</div>}
 
         {page==='overview'&&<>
           <section className="statgrid" aria-label="Workspace statistics">{[
@@ -131,7 +148,7 @@ export default function App() {
           ].map(([label,value,caption])=><div className="stat" key={String(label)}><span>{String(label)}</span><strong>{typeof value==='number'?value:stats.isLoading?'...':'--'}</strong><small>{String(caption)}</small></div>)}</section>
           <FootageShelf videos={overviewVideos.data?.items ?? []} onOpen={video=>{setSelectedJobId(null);openVideo(video)}} onBrowse={()=>{setSearch('');setVideoOffset(0);setPage('videos')}}/>
           <div className="overviewGrid"><section className="panel activityPanel"><div className="panelHead"><div><h2>Incident activity</h2><p>Daily detections, including synthetic demonstrations</p></div><span className="periodLabel">Last 7 days</span></div><Suspense fallback={<Empty text="Loading activity..."/>}><ActivityChart data={activity}/></Suspense></section><section className="panel statusPanel"><div className="panelHead"><h2>System status</h2><button className="textButton" onClick={()=>setPage('settings')} aria-label="View system settings"><ArrowUpRight size={15}/></button></div><div className="systemRow"><span>API</span><StatusLabel status={stats.isLoading?'CHECKING':stats.isError?'UNAVAILABLE':'CONNECTED'}/></div><div className="systemRow"><span>Analysis worker</span><StatusLabel status={system.data?.worker_recently_seen?'CONNECTED':'UNAVAILABLE'}/></div><div className="systemRow"><span>Available detectors</span><strong>{models.data?.items.filter(m=>m.available).length ?? '--'}</strong></div><div className="systemRow"><span>Storage remaining</span><strong>{system.data?`${(system.data.storage.free_bytes/1024**3).toFixed(1)} GB`:'--'}</strong></div><div className="systemNote"><Shield size={14}/><span>Detections require human verification.</span></div></section></div>
-          <div className="overviewLower"><section className="panel"><div className="panelHead"><h2>Recent analyses</h2><button className="textButton" onClick={()=>setPage('videos')}>Open library <ArrowUpRight size={14}/></button></div><JobTable jobs={allJobs.slice(0,6)} videos={allVideos} onOpen={openJob} loading={jobs.isLoading}/></section><section className="panel"><div className="panelHead"><h2>Review notifications</h2><button className="textButton" onClick={()=>setPage('incidents')}>View queue <ArrowUpRight size={14}/></button></div>{alerts.data?.items.length?alerts.data.items.slice(0,5).map(alert=><div className={`alertRow ${alert.read?'isRead':''}`} key={alert.id}><span className="alertMarker"/><div><strong>Sequence flagged for review</strong><small>{new Date(alert.created_at).toLocaleString()}</small></div><button className="textButton" onClick={()=>{void action(async()=>seek(await api.incident(alert.incident_id)),'Incident opened')}}>Open</button>{!alert.read&&<button className="iconButton" aria-label="Mark notification read" onClick={()=>{void action(()=>api.read(alert.id),'Notification marked read')}}><Check size={14}/></button>}</div>):<Empty text="No notifications" detail="New detections will appear here for review."/>}</section></div>
+          <div className="overviewLower"><section className="panel"><div className="panelHead"><h2>Recent analyses</h2><button className="textButton" onClick={()=>setPage('videos')}>Open library <ArrowUpRight size={14}/></button></div><JobTable jobs={allJobs.slice(0,6)} videos={allVideos} onOpen={openJob} loading={jobs.isLoading}/></section><section className="panel"><div className="panelHead"><h2>Review notifications</h2><button className="textButton" onClick={()=>setPage('incidents')}>View queue <ArrowUpRight size={14}/></button></div>{alerts.data?.items.length?alerts.data.items.slice(0,5).map(alert=><div className={`alertRow ${alert.read?'isRead':''}`} key={alert.id}><span className="alertMarker"/><div><strong>{alert.model_id==='mock'?'Synthetic sequence flagged for review':'Sequence flagged for review'}</strong><small>{new Date(alert.created_at).toLocaleString()}</small></div><button className="textButton" onClick={()=>{void action(async()=>openIncident(await api.incident(alert.incident_id)),'Incident opened')}}>Open</button>{!alert.read&&<button className="iconButton" aria-label="Mark notification read" onClick={()=>{void action(()=>api.read(alert.id),'Notification marked read')}}><Check size={14}/></button>}</div>):<Empty text="No notifications" detail="New detections will appear here for review."/>}</section></div>
         </>}
 
         {page==='videos'&&<>
@@ -139,7 +156,13 @@ export default function App() {
           <div className="library"><section className="panel libraryList"><div className="panelHead"><h2>Footage <span className="count">{videos.data?.total ?? 0}</span></h2></div><div className="searchField"><Search size={15}/><input placeholder="Search filename..." aria-label="Search video library" value={search} onChange={e=>{setSearch(e.target.value);setVideoOffset(0)}}/></div>{allVideos.length?allVideos.map(video=><button className={`videoRow ${selected?.id===video.id?'selected':''}`} key={video.id} onClick={()=>{setSelectedJobId(null);openVideo(video)}}><span className="videoIcon"><Film size={19}/></span><span><strong>{video.filename}</strong><small>{formatTime(video.duration)} / {video.width} x {video.height}</small></span><ChevronRight size={14}/></button>):<Empty text={videos.isLoading?'Loading footage...':'No videos found'} detail="Upload a video or try a different filename."/>}<Pagination offset={videoOffset} total={videos.data?.total ?? 0} pageSize={20} onChange={setVideoOffset} busy={videos.isFetching}/></section>
           <section className="panel detail">{selected?<>
             <div className="panelHead"><div className="selectedTitle"><Film size={16}/><h2>{selected.filename}</h2></div><button className="textButton dangerText" disabled={busy} onClick={()=>{if(window.confirm('Delete this video and all associated analyses and incidents?'))void action(async()=>{await api.remove(selected.id);setSelected(null)},'Video deleted')}}>Delete video</button></div>
-            <video key={selected.id} ref={player} controls preload="metadata" onLoadedMetadata={()=>{if(player.current&&seekTarget.current!==null){player.current.currentTime=seekTarget.current;seekTarget.current=null}}} src={`/api/v1/videos/${selected.id}/content`}/>
+            <video key={selected.id} ref={player} controls preload="metadata" onLoadedMetadata={event=>{
+              const target = seekTarget.current
+              if (target?.videoId === selected.id) {
+                event.currentTarget.currentTime = target.seconds
+                seekTarget.current = null
+              }
+            }} src={`/api/v1/videos/${selected.id}/content`}/>
             <div className="videoMeta"><span>{formatTime(selected.duration)} duration</span><span>{selected.width} x {selected.height}</span><span>Uploaded {new Date(selected.created_at).toLocaleDateString()}</span></div>
             <div className="analysisSetup"><label>Detector<select value={modelKey} onChange={e=>{setModelKey(e.target.value);const model=models.data?.items.find(m=>`${m.id}@${m.version}`===e.target.value);setThreshold(model?.threshold ?? .7)}}>{models.data?.items.map(model=><option key={`${model.id}@${model.version}`} value={`${model.id}@${model.version}`} disabled={!model.available}>{model.id} {model.version} {model.mode==='synthetic'?'(synthetic)':''} {!model.available?'(unavailable)':''}</option>)}</select></label><label>Threshold<input type="number" min="0" max="1" step="0.01" value={threshold} onChange={e=>setThreshold(Number(e.target.value))}/></label><button className="primary" disabled={busy||!chosenModel?.available} onClick={()=>{void action(()=>api.analyze(selected.id,chosenModel?.id,chosenModel?.version,threshold),'Analysis submitted')}}><CirclePlay size={16}/> Run analysis</button></div>
             {chosenModel?.limitations&&<p className="inlineCaution">{chosenModel.limitations}</p>}
@@ -175,10 +198,10 @@ function StatusLabel({status}:{status:string}) {
 
 function JobTable({jobs,videos,onOpen,loading,selectedId,onCancel,onRetry}:{jobs:Job[];videos:Video[];onOpen:(job:Job)=>void;loading?:boolean;selectedId?:string;onCancel?:(id:string)=>void;onRetry?:(id:string)=>void}) {
   if(!jobs.length)return <Empty text={loading?'Loading analyses...':'No analyses yet'} detail={loading?undefined:'Upload footage and run an analysis to see results here.'}/>
-  return <div className="tableScroll"><table className="dataTable"><thead><tr><th>Footage</th><th>Detector</th><th>Status</th><th>Actions</th></tr></thead><tbody>{jobs.map(job=><tr key={job.id} className={selectedId===job.id?'selectedTableRow':''}><td><button className="tableLink" onClick={()=>onOpen(job)}>{videos.find(video=>video.id===job.video_id)?.filename ?? `Video ${job.video_id.slice(0,8)}`}</button><small>{job.id.slice(0,8)}{job.error&&` / ${job.error}`}</small>{job.status==='PROCESSING'&&<div className="progress" aria-label={`${Math.round(job.progress*100)} percent complete`}><span style={{width:`${job.progress*100}%`}}/></div>}</td><td><span className="mono">{job.model_id}</span>{job.model_id==='mock'&&<small>Synthetic</small>}</td><td><StatusLabel status={job.status==='PENDING'?'QUEUED':job.status}/></td><td><div className="tableActions">{job.status==='COMPLETED'&&<button className="textButton" onClick={()=>onOpen(job)}>{selectedId===job.id?'Selected':'View results'} <ArrowUpRight size={13}/></button>}{onCancel&&['PENDING','PROCESSING'].includes(job.status)&&<button className="textButton" onClick={()=>onCancel(job.id)}>Cancel</button>}{onRetry&&job.status==='FAILED'&&<button className="textButton" onClick={()=>onRetry(job.id)}>Retry</button>}</div></td></tr>)}</tbody></table></div>
+  return <div className="tableScroll"><table className="dataTable"><thead><tr><th>Footage</th><th>Detector</th><th>Status</th><th>Actions</th></tr></thead><tbody>{jobs.map(job=><tr key={job.id} className={selectedId===job.id?'selectedTableRow':''}><td><button className="tableLink" onClick={()=>onOpen(job)}>{job.video_filename ?? videos.find(video=>video.id===job.video_id)?.filename ?? `Video ${job.video_id.slice(0,8)}`}</button><small>{job.id.slice(0,8)}{job.error&&` / ${job.error}`}</small>{job.status==='PROCESSING'&&<div className="progress" aria-label={`${Math.round(job.progress*100)} percent complete`}><span style={{width:`${job.progress*100}%`}}/></div>}</td><td><span className="mono">{job.model_id}</span>{job.model_id==='mock'&&<small>Synthetic</small>}</td><td><StatusLabel status={job.status==='PENDING'?'QUEUED':job.status}/></td><td><div className="tableActions">{job.status==='COMPLETED'&&<button className="textButton" onClick={()=>onOpen(job)}>{selectedId===job.id?'Selected':'View results'} <ArrowUpRight size={13}/></button>}{onCancel&&['PENDING','PROCESSING'].includes(job.status)&&<button className="textButton" onClick={()=>onCancel(job.id)}>Cancel</button>}{onRetry&&job.status==='FAILED'&&<button className="textButton" onClick={()=>onRetry(job.id)}>Retry</button>}</div></td></tr>)}</tbody></table></div>
 }
 
 function IncidentTable({incidents,videos=[],onSeek,onReview,busy,loading}:{incidents:Incident[];videos?:Video[];onSeek:(incident:Incident)=>void;onReview:(id:string,status:string)=>void;busy:boolean;loading?:boolean}) {
   if(!incidents.length)return <Empty text={loading?'Loading incidents...':'No incidents to display'} detail={loading?undefined:'Detected sequences matching this selection will appear here.'}/>
-  return <div className="tableScroll"><table className="dataTable incidentTable"><thead><tr><th>Sequence</th><th>Detector</th><th>Score</th><th>Review</th><th>Actions</th></tr></thead><tbody>{incidents.map(incident=><tr key={incident.id}><td><button className="tableLink" onClick={()=>onSeek(incident)}>{formatTime(incident.start_seconds)} - {formatTime(incident.end_seconds)}</button><small>{videos.find(video=>video.id===incident.video_id)?.filename ?? `Video ${incident.video_id.slice(0,8)}`}</small></td><td><span className="mono">{incident.model_id}</span>{incident.model_id==='mock'&&<small>Synthetic</small>}</td><td className="scoreCell">{incident.max_score.toFixed(2)}</td><td><StatusLabel status={incident.review_status}/></td><td><div className="tableActions"><button className="textButton" onClick={()=>onSeek(incident)}>Inspect <ArrowUpRight size={13}/></button>{incident.clip_available&&<a className="textButton" href={`/api/v1/incidents/${incident.id}/clip`} target="_blank" rel="noreferrer">Clip</a>}{incident.review_status!=='CONFIRMED'&&<button className="reviewButton" disabled={busy} onClick={()=>onReview(incident.id,'CONFIRMED')}>Confirm</button>}<button className="textButton subtle" onClick={()=>onReview(incident.id,incident.review_status)}>History</button>{incident.review_status!=='REJECTED'&&<button className="textButton subtle" disabled={busy} onClick={()=>onReview(incident.id,'REJECTED')}>Reject</button>}</div></td></tr>)}</tbody></table></div>
+  return <div className="tableScroll"><table className="dataTable incidentTable"><thead><tr><th>Sequence</th><th>Detector</th><th>Score</th><th>Review</th><th>Actions</th></tr></thead><tbody>{incidents.map(incident=><tr key={incident.id}><td><button className="tableLink" onClick={()=>onSeek(incident)}>{formatTime(incident.start_seconds)} - {formatTime(incident.end_seconds)}</button><small>{incident.video_filename ?? videos.find(video=>video.id===incident.video_id)?.filename ?? `Video ${incident.video_id.slice(0,8)}`}</small></td><td><span className="mono">{incident.model_id}</span>{incident.model_id==='mock'&&<small>Synthetic</small>}</td><td className="scoreCell">{incident.max_score.toFixed(2)}</td><td><StatusLabel status={incident.review_status}/></td><td><div className="tableActions"><button className="textButton" onClick={()=>onSeek(incident)}>Inspect <ArrowUpRight size={13}/></button>{incident.clip_available&&<a className="textButton" href={`/api/v1/incidents/${incident.id}/clip`} target="_blank" rel="noreferrer">Clip</a>}{incident.review_status!=='CONFIRMED'&&<button className="reviewButton" disabled={busy} onClick={()=>onReview(incident.id,'CONFIRMED')}>Confirm</button>}<button className="textButton subtle" onClick={()=>onReview(incident.id,incident.review_status)}>History</button>{incident.review_status!=='REJECTED'&&<button className="textButton subtle" disabled={busy} onClick={()=>onReview(incident.id,'REJECTED')}>Reject</button>}</div></td></tr>)}</tbody></table></div>
 }

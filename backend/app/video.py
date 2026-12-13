@@ -71,6 +71,7 @@ def read_clips(
         raise ValueError("Clip settings must be positive")
     capture = cv2.VideoCapture(str(path))
     if not capture.isOpened():
+        capture.release()
         raise ValueError("Cannot decode video")
     try:
         fps = capture.get(cv2.CAP_PROP_FPS)
@@ -80,20 +81,28 @@ def read_clips(
         duration = total / fps
         last_frame_seconds = (total - 1) / fps
         start = 0.0
+        previous_frames = {}
         while start < duration:
             end = min(start + clip_seconds, duration)
             times = np.arange(start, end, 1 / sample_fps)
             frames = []
+            window_frames = {}
             for timestamp in times:
                 # A timestamp within the final frame's display interval can round
                 # past EOF in OpenCV. Reuse that real final frame, not a missing one.
                 seek_seconds = min(float(timestamp), last_frame_seconds)
-                capture.set(cv2.CAP_PROP_POS_MSEC, seek_seconds * 1000)
-                ok, frame = capture.read()
-                if ok:
-                    frames.append(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
-                else:
-                    raise ValueError(f"Video decoding failed at {timestamp:.3f}s")
+                frame = window_frames.get(seek_seconds)
+                if frame is None:
+                    frame = previous_frames.get(seek_seconds)
+                if frame is None:
+                    capture.set(cv2.CAP_PROP_POS_MSEC, seek_seconds * 1000)
+                    ok, decoded = capture.read()
+                    if not ok:
+                        raise ValueError(f"Video decoding failed at {timestamp:.3f}s")
+                    frame = cv2.cvtColor(decoded, cv2.COLOR_BGR2RGB)
+                window_frames[seek_seconds] = frame
+                frames.append(frame)
+            previous_frames = window_frames
             if frames:
                 yield VideoClip(video_id, start, end, sample_fps, np.stack(frames))
             start += stride_seconds

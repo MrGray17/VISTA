@@ -10,6 +10,22 @@ const routes = [
   ['analytics', 'Analytics'], ['settings', 'Settings'],
 ] as const
 
+test('comparison keeps the chosen footage while filtering the library', async ({ page }) => {
+  await page.goto('/#compare')
+  const select = page.getByRole('combobox', { name: 'Video', exact: true })
+  await expect(select.locator('option').nth(1)).toBeAttached()
+  const video = await select.locator('option').nth(1).getAttribute('value')
+  expect(video).toBeTruthy()
+  await select.selectOption(video!)
+  const searched = page.waitForResponse(response =>
+    new URL(response.url()).searchParams.get('search') === 'no-such-vista-release-fixture')
+  await page.getByLabel('Find footage').fill('no-such-vista-release-fixture')
+  expect((await (await searched).json()).total).toBe(0)
+  await expect(select.locator('option')).toHaveCount(2)
+  await expect(select).toHaveValue(video!)
+  await expect(page.locator('video.comparisonPlayer')).toHaveAttribute('src', `/api/v1/videos/${video}/content`)
+})
+
 test('all workspace pages render in both themes without page overflow or runtime errors', async ({ page }, testInfo) => {
   const errors: string[] = []
   const accessibility: { route: string; theme: string; violations: Result[] }[] = []

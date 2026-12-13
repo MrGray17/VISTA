@@ -1,3 +1,9 @@
+# Local recorded-video release
+
+- Reuse decoded frames across overlapping windows and keep upload processing off the event loop. Preserve RGB window contents and API timing fields.
+- Poll data for the active workspace, retain the comparison video during filtering, show server-based footage names and label synthetic notifications.
+- Verify desktop and mobile interactions, the real two-model comparison and the synthetic review lifecycle. Record the measured performance and demonstration procedure.
+
 # AIRTLab small-cohort evaluation - 2026-12-13
 
 - Add a user-run, resumable downloader for a predeclared 120-clip cam2 subset (345.5 MB), with publisher Git tree/blob verification and cancellation of its own transfers.

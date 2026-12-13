@@ -1,7 +1,7 @@
 export type Video = { id: string; filename: string; duration: number; width: number; height: number; created_at: string }
-export type Job = { id: string; video_id: string; model_id: string; status: string; progress: number; error: string | null; config: Record<string, number | string> }
-export type Incident = { model_id: string; id: string; video_id: string; job_id: string; start_seconds: number; end_seconds: number; max_score: number; review_status: string; clip_available: boolean; created_at: string }
-export type Alert = { id: string; incident_id: string; read: boolean; created_at: string }
+export type Job = { id: string; video_id: string; video_filename?: string; model_id: string; status: string; progress: number; error: string | null; config: Record<string, number | string> }
+export type Incident = { model_id: string; id: string; video_id: string; video_filename?: string; job_id: string; start_seconds: number; end_seconds: number; max_score: number; review_status: string; clip_available: boolean; created_at: string }
+export type Alert = { id: string; incident_id: string; model_id?: string; read: boolean; created_at: string }
 export type Model = { id: string; version?: string; available: boolean; mode?: string; scenario?: string; error?: string; metrics?: Record<string, unknown> | null; validation_metrics?: Record<string, unknown> | null; hardware?: string; dataset_version?: string; threshold?: number; limitations?: string; validation_candidate?:boolean }
 export type Stats = { videos: number; completed: number; active: number; incidents: number; mock_mode: boolean; activity: {date: string; count: number}[] }
 
