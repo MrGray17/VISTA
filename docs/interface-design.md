@@ -1,29 +1,43 @@
 # Interface design
 
-The interface prioritizes footage review and analysis state. The overview contains workspace counts, recent activity, runtime status, analysis rows and review notifications. It does not contain a promotional hero or decorative surveillance imagery.
+The overview starts with a usable three-step route: upload a recording, run
+analysis and review the results. Each action opens the corresponding control or
+page. Recent recordings follow the guide, with workspace counts and runtime
+information lower on the page.
 
 ## Design rules
 
-- Vista Emerald & Tangerine identity: ivory canvas, forest navigation, green actions and a restrained orange brand mark. The source is Figma's [Emerald Tangerine Morning palette](https://www.figma.com/color-palettes/) (#EBEBDC, #28694B, #6E6E73, #FF5F2D). Surface and text variants are adjusted for contrast; this is an implemented interpretation, not a Figma design file. The dark theme uses deep green surfaces. Light is the default; the user's choice is saved locally.
+- Slate and blue surfaces separate the navigation, workflow actions and
+  information panels. Light is the default. The user's theme choice is saved
+  locally.
 - Self-hosted variable Manrope for interface text and Space Grotesk for titles, figures and metadata. Font assets and their OFL licenses live in frontend/public/fonts; no runtime Google Fonts request is made.
-- A bespoke SVG mark combines a viewfinder with the V letterform. Page indices, type scale, separated metric tiles, larger working surfaces and consistent corner radii establish the visual identity across the workspace.
+- The Vista mark combines a viewfinder with the V letterform. Type scale and
+  compact metric tiles keep the primary actions visually distinct.
 - A restrained accent identifies navigation, links and processing progress. Red is reserved for errors and flagged intervals.
 - Tables expose detector, status and actions in consistent columns. Status always has a text label as well as a color indicator.
-- The video inspector keeps playback, detector selection, history, scores, timeline and review actions together.
-- Recent footage uses metadata-seeking previews from real uploaded MP4 streams. Cards open their video inspector, include actual filename/duration/dimensions, and have a visible error fallback. Mobile cards form a horizontally scrollable strip; no fabricated surveillance image is used.
+- An uploaded video opens in the inspector. The primary action runs the
+  selected detector and follows the new job until its results are available.
+  Detector and threshold settings expand on demand. Flagged clips appear
+  before the optional scores and timeline, and play inside the review dialog.
+- Recent footage uses actual uploaded MP4 streams with filename, duration,
+  dimensions and a preview fallback. Mobile shows the latest preview first
+  and the other recent videos in compact rows.
 - Experimental and synthetic results remain explicitly identified. Counts and charts use backend records.
 - The Experiments workspace provides a selectable experiment ledger, six measured evaluation figures, architecture stages, real loss curves, confusion matrix, data partitions, selection trials and downloadable JSON evidence. Validation-only results have an explicit scope notice. Missing evidence is shown as missing, never filled with example measurements.
 - Loading, empty and error states explain the next action. Buttons do not advertise unavailable functions.
-- Side navigation becomes horizontally scrollable on small screens; wide data tables scroll inside their panels rather than widening the page.
+- All navigation destinations are visible in a compact mobile grid. Wide
+  data tables scroll within their panels.
 - Keyboard focus indicators, chart accessibility layers, table headers, accessible action labels and reduced-motion handling are included.
 
 ## Verification
 
-Frontend lint, client tests and production build pass. Four Playwright browser tests
+Frontend lint, client tests and production build pass. Eight Playwright browser tests
 pass against the actual Docker application: eight pages, two themes and two
 viewports produce 32 screenshots and 32 axe audits with zero detected violations.
-Real library filtering, recorded-video playback and review-dialog Cancel/Escape
-are verified. Selected rendered screenshots were visually inspected. See
+The tests verify the home actions, library filtering, recorded-video playback
+and review-dialog Cancel/Escape. A mobile check also uploaded a temporary video,
+ran a synthetic analysis and played its flagged clip directly in the dialog.
+The temporary upload was deleted. Selected rendered screenshots were visually inspected. See
 [the full report and reproduction commands](browser-verification.md).
 
 Earlier static checks cover 36 selected text/surface, semantic-state, sidebar and

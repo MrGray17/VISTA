@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { ArrowUpRight, Film } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Film, Play } from 'lucide-react'
 import type { Video } from './api'
 import VistaMark from './VistaMark'
 
-function FootagePreview({ video, index, onOpen }: { video: Video; index: number; onOpen: (video: Video) => void }) {
+function FootagePreview({ video, onOpen }: { video: Video; onOpen: (video: Video) => void }) {
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
   const duration = `${Math.floor(video.duration / 60).toString().padStart(2, '0')}:${Math.floor(video.duration % 60).toString().padStart(2, '0')}`
@@ -22,18 +22,17 @@ function FootagePreview({ video, index, onOpen }: { video: Video; index: number;
         onLoadedData={() => setReady(true)}
         onError={() => { setFailed(true); setReady(false) }}
       />}
-      <span className="footageIndex">{String(index + 1).padStart(2, '0')} / FOOTAGE</span>
       <span className="footageDuration">{duration}</span>
-      <span className="footageOpen"><ArrowUpRight size={18}/></span>
+      <span className="footageOpen" aria-hidden="true"><Play size={20} fill="currentColor"/></span>
     </div>
     <div className="footageCaption"><span className="footageFileIcon"><Film size={16}/></span><span><strong>{video.filename}</strong><small>{video.width} × {video.height} · Recorded video</small></span><ArrowUpRight size={15}/></div>
   </button>
 }
 
-export default function FootageShelf({ videos, onOpen, onBrowse }: { videos: Video[]; onOpen: (video: Video) => void; onBrowse: () => void }) {
-  if (!videos.length) return null
+export default function FootageShelf({ videos, loading, onOpen, onBrowse }: { videos: Video[]; loading: boolean; onOpen: (video: Video) => void; onBrowse: () => void }) {
   return <section className="footageShelf" aria-labelledby="recent-footage-title">
-    <div className="shelfHeading"><h2 id="recent-footage-title">Recent footage<span> / {Math.min(videos.length, 3).toString().padStart(2, '0')}</span></h2><button className="textButton" onClick={onBrowse}>View library <ArrowUpRight size={14}/></button></div>
-    <div className="footageGrid">{videos.slice(0, 3).map((video, index) => <FootagePreview key={video.id} video={video} index={index} onOpen={onOpen}/>)}</div>
+    <div className="shelfHeading"><h2 id="recent-footage-title">Recent footage</h2><button className="textButton" onClick={onBrowse}>View library <ArrowRight size={15}/></button></div>
+    {videos.length ? <div className="footageGrid">{videos.slice(0, 3).map(video => <FootagePreview key={video.id} video={video} onOpen={onOpen}/>)}</div> :
+      <div className="empty footageEmpty">{loading ? 'Loading footage…' : 'Add a video to start your first analysis.'}</div>}
   </section>
 }

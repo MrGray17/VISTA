@@ -16,7 +16,7 @@ Violent-Flows still requires author-provided access.
 
 The expanded implementation is tracked in [PROJECT_STATUS.md](PROJECT_STATUS.md) and [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Data validation, architectures, training and evaluation commands are documented in [ml/README.md](ml/README.md).
 
-The updated interface uses a bespoke Vista mark, an ivory/forest/orange/ink palette,
+The interface includes a guided upload-to-review workflow, a slate and blue palette,
 self-hosted Manrope/Space Grotesk typography, real footage previews and light/dark
 themes. Transfer-learning progress and validation-only improvements are documented
 in [the investigation report](docs/transfer-results.md); these do not replace the

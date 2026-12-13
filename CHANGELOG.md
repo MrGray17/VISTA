@@ -1,3 +1,10 @@
+# Guided first-use workflow
+
+- Put upload, analysis and incident review actions on the home page and display all navigation destinations on mobile.
+- Open the uploaded video automatically, follow the most recent analysis and show flagged clips before optional scoring details.
+- Play the flagged clip inside the decision dialog and keep a visible label for synthetic results.
+- Verify the mobile upload-to-review workflow and all eight rendered browser tests.
+
 # Local recorded-video release
 
 - Reuse decoded frames across overlapping windows and keep upload processing off the event loop. Preserve RGB window contents and API timing fields.

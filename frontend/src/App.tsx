@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Activity, AlertTriangle, ArrowUpRight, Check, ChevronRight, CirclePlay, Film, LayoutDashboard, Settings2, Shield, Sun, Moon, X, Search} from 'lucide-react'
+import { Activity, AlertTriangle, ArrowUpRight, Check, ChevronRight, CirclePlay, Film, GitCompareArrows, LayoutDashboard, Settings2, Shield, Sun, Moon, Upload, X, Search} from 'lucide-react'
 import ReviewDialog from './ReviewDialog'
 import ModelCard from './ModelCard'
 import Pagination from './Pagination'
@@ -40,6 +40,8 @@ export default function App() {
   const [noticeError,setNoticeError] = useState(false)
   const [uploading,setUploading] = useState(false)
   const player = useRef<HTMLVideoElement>(null)
+  const videoDetail = useRef<HTMLElement>(null)
+  const overviewUpload = useRef<HTMLInputElement>(null)
   const seekTarget = useRef<{ videoId: string; seconds: number } | null>(null)
   const client = useQueryClient()
   const isOverview = page === 'overview'
@@ -74,6 +76,13 @@ export default function App() {
   const analysisIncidents = jobIncidents.data ?? []
   const predictions = useQuery({queryKey:['predictions',selectedJob?.id],queryFn:()=>api.predictions(selectedJob!.id),enabled:isLibrary && !!selectedJob,staleTime:Infinity})
   const chosenModel = models.data?.items.find(m => `${m.id}@${m.version}` === modelKey)
+  const selectedVideoId = selected?.id
+  useEffect(() => {
+    if (isLibrary && selectedVideoId && window.matchMedia('(max-width: 1000px)').matches) {
+      videoDetail.current?.focus()
+    }
+  }, [isLibrary, selectedVideoId])
+  const currentJob = selectedJobId && requestedJob.data?.video_id === selected?.id ? requestedJob.data : undefined
   const activity = stats.data?.activity.map(point => ({
     date: new Date(`${point.date}T00:00:00Z`).toLocaleDateString(undefined, {weekday: 'short', timeZone: 'UTC'}),
     count: point.count,
@@ -113,40 +122,79 @@ export default function App() {
     {id:'overview' as const,label:'Overview',icon:LayoutDashboard},
     {id:'videos' as const,label:'Video library',icon:Film},
     {id:'incidents' as const,label:'Incident review',icon:AlertTriangle},
+    {id:'compare' as const,label:'Compare video',icon:GitCompareArrows},
     {id:'analytics' as const,label:'Analytics',icon:Activity},
-    {id:'compare' as const,label:'Compare video',icon:Activity},
     {id:'experiments' as const,label:'Experiments',icon:Shield},
     {id:'models' as const,label:'Models',icon:Shield},
     {id:'settings' as const,label:'Settings',icon:Settings2},
   ]
   const title = nav.find(item=>item.id===page)?.label ?? 'Overview'
   const openJob = (job:Job) => {setSelectedJobId(job.id);void action(async()=>openVideo(await api.video(job.video_id)),'Analysis opened')}
-  const upload = (file:File) => {if(busy)return;setUploading(true);void action(()=>api.upload(file),'Video uploaded').finally(()=>setUploading(false))}
+  const upload = (file: File) => {
+    if (busy) return
+    setUploading(true)
+    void action(async () => {
+      const video = await api.upload(file)
+      setSelectedJobId(null)
+      setSearch('')
+      setVideoOffset(0)
+      openVideo(video)
+    }, 'Video is ready. Select Run analysis to continue.').finally(() => setUploading(false))
+  }
+
+  function runAnalysis() {
+    if (!selected || !chosenModel?.available) return
+    void action(async () => {
+      const job = await api.analyze(selected.id, chosenModel.id, chosenModel.version, threshold)
+      client.setQueryData(['job', job.id], job)
+      setSelectedJobId(job.id)
+      setJobOffset(0)
+    }, 'Analysis started. Results will appear below when it finishes.')
+  }
 
   return <div className={`app ${theme}`}>
     <a className="skipLink" href="#main-content">Skip to content</a>
     <aside className="sidebar">
       <a href="#overview" className="brand" title="Vista overview"><VistaMark className="brandmark"/><strong>vista<span>AI</span></strong></a>
-      <div className="workspaceIdentity"><span>01</span><div><strong>Research workspace</strong><small>Video intelligence / Local</small></div></div>
-      <div className="navlabel">OPERATIONS</div>
-      <nav aria-label="Main navigation">{nav.map((item,index)=><div key={item.id}>{index===6&&<div className="navlabel secondaryNav">WORKSPACE</div>}<button aria-current={page===item.id?'page':undefined} className={`nav ${page===item.id?'active':''}`} onClick={()=>setPage(item.id)}><item.icon size={17}/><span>{item.label}</span>{item.id==='incidents'&&typeof stats.data?.incidents==='number'&&<span className="navCount">{stats.data.incidents}</span>}<ChevronRight className="navArrow" size={14}/></button></div>)}</nav>
-      <div className="sidebarSignature"><VistaMark/><span>Beyond watching.<br/><strong>Understanding.</strong></span></div>
+      <nav aria-label="Main navigation">{nav.map((item, index) => <div className={index===4?'navGroupStart':undefined} key={item.id}>
+        <button aria-current={page===item.id?'page':undefined} className={`nav ${page===item.id?'active':''}`} onClick={()=>setPage(item.id)}>
+          <item.icon size={18}/><span>{item.label}</span>
+        </button>
+      </div>)}</nav>
       <div className="sidebottom"><span className={`healthdot ${system.data?.worker_recently_seen?'':'offline'}`}/><span>{system.data?.worker_recently_seen?'Worker online':'Worker unavailable'}</span><button aria-label="Open system settings" onClick={()=>setPage('settings')}><Settings2 size={15}/></button></div>
     </aside>
     <div className="appBody">
       <header className="topbar"><div className="breadcrumbs"><span>VISTA</span><span className="breadcrumbDivider">/</span><strong>{title}</strong></div><div className="topbarActions"><span className="environmentTag"><span/> LOCAL WORKSPACE</span><button className="iconButton" aria-label={`Switch to ${theme==='dark'?'light':'dark'} theme`} onClick={()=>setTheme(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={17}/>:<Moon size={17}/>}</button><button className="iconButton" aria-label="Open incident review" onClick={()=>setPage('incidents')}><AlertTriangle size={17}/></button></div></header>
       <main id="main-content" tabIndex={-1}>
-        <div className="pageHeading"><div><div className="pageKicker"><span className="pageIndex">{String(nav.findIndex(item=>item.id===page)+1).padStart(2,'0')} /</span>{page==='models'?'EVALUATION':page==='settings'?'WORKSPACE':'OPERATIONS'}</div><h1>{title}</h1><p>{({overview:'Footage, analysis activity, and the review queue.',videos:'Upload footage and inspect analysis results.',incidents:'Review detected sequences and record your decision.',models:'Registered detectors and their measured evaluation results.',analytics:'Distributions calculated from workspace records.',settings:'Runtime availability and workspace preferences.',compare:'Run two detectors on identical footage and inspect their outputs.',experiments:'Training curves, dataset partitions, architecture and reproducibility evidence.'})[page]}</p></div><div className="headingActions">{page==='overview'&&<button className="primary" onClick={()=>setPage('videos')}><Film size={15}/> Add footage</button>}<span className="dateLabel">{new Intl.DateTimeFormat('en',{month:'short',day:'numeric',year:'numeric',timeZone:'Africa/Casablanca'}).format(new Date())}</span></div></div>
-        {stats.data?.mock_mode&&<div className="demo"><span className="demoLabel">DEMO AVAILABLE</span><span>The mock detector generates synthetic results. Trained model results are labelled separately.</span></div>}
+        <div className="pageHeading">
+          <div><h1>{title}</h1><p>{({overview:'Open a recording, run a detector, or review a flagged sequence.',videos:'Upload footage and inspect analysis results.',incidents:'Review flagged sequences and record your decision.',models:'Registered detectors and their measured evaluation results.',analytics:'Activity measured from your workspace.',settings:'Runtime availability and workspace preferences.',compare:'Run two detectors on the same recording.',experiments:'Training results, test data and downloadable evidence.'})[page]}</p></div>
+        </div>
         {message&&<div className={`notice ${noticeError?'error':'successNotice'}`} role={noticeError?'alert':'status'}><span>{message}</span><button className="iconButton" aria-label="Dismiss notification" onClick={()=>setMessage('')}><X size={15}/></button></div>}
         {(stats.isError || (isLibrary && videos.isError) || (isOverview && jobs.isError) || (page==='incidents' && incidents.isError))&&<div className="error" role="alert">The workspace could not be refreshed. Check the API connection and try again.</div>}
 
         {page==='overview'&&<>
+          <section className="workflow" aria-labelledby="workflow-title">
+            <div className="workflowIntro"><h2 id="workflow-title">Analyze a video</h2><p>Vista flags possible incidents for you to review.</p></div>
+            <ol className="workflowSteps">
+              <li><span className="workflowIcon"><Upload size={19}/></span><h3>Add a recording</h3><p>Choose a video from your computer.</p>
+                <button className="primary" disabled={busy} onClick={()=>overviewUpload.current?.click()}>{uploading?'Preparing video…':'Upload video'}</button>
+                <input ref={overviewUpload} type="file" hidden accept=".mp4,.avi,.mov,.mkv,.webm" aria-label="Choose video for upload" onChange={event=>{
+                  const file=event.target.files?.[0]
+                  if(file)upload(file)
+                  event.target.value=''
+                }}/>
+              </li>
+              <li><span className="workflowIcon"><CirclePlay size={19}/></span><h3>Run analysis</h3><p>Open a video and let Vista scan it for possible incidents.</p><button className="secondary" onClick={()=>setPage('videos')}>Open video library <ArrowUpRight size={14}/></button></li>
+              <li><span className="workflowIcon"><Check size={19}/></span><h3>Check the results</h3><p>Watch each flagged clip and confirm or reject the alert.</p><button className="secondary" onClick={()=>setPage('incidents')}>Review incidents <ArrowUpRight size={14}/></button></li>
+            </ol>
+          </section>
+          <FootageShelf loading={overviewVideos.isPending} videos={overviewVideos.data?.items ?? []} onOpen={video=>{setSelectedJobId(null);openVideo(video)}} onBrowse={()=>{setSearch('');setVideoOffset(0);setPage('videos')}}/>
           <section className="statgrid" aria-label="Workspace statistics">{[
-            ['Videos',stats.data?.videos,'In the library'],['Completed analyses',stats.data?.completed,'Results available'],
-            ['Active jobs',stats.data?.active,'Queued or processing'],['Detected incidents',stats.data?.incidents,'Subject to human review'],
-          ].map(([label,value,caption])=><div className="stat" key={String(label)}><span>{String(label)}</span><strong>{typeof value==='number'?value:stats.isLoading?'...':'--'}</strong><small>{String(caption)}</small></div>)}</section>
-          <FootageShelf videos={overviewVideos.data?.items ?? []} onOpen={video=>{setSelectedJobId(null);openVideo(video)}} onBrowse={()=>{setSearch('');setVideoOffset(0);setPage('videos')}}/>
+            ['Videos',stats.data?.videos,'videos'],
+            ['Completed analyses',stats.data?.completed,'videos'],
+            ['Active jobs',stats.data?.active,'settings'],
+            ['Detected incidents',stats.data?.incidents,'incidents'],
+          ].map(([label,value,target])=><button type="button" className="stat" key={String(label)} onClick={()=>setPage(target as Page)}><span>{label}</span><strong>{typeof value==='number'?value:'--'}</strong><ArrowUpRight size={16} aria-hidden="true"/></button>)}</section>
           <div className="overviewGrid"><section className="panel activityPanel"><div className="panelHead"><div><h2>Incident activity</h2><p>Daily detections, including synthetic demonstrations</p></div><span className="periodLabel">Last 7 days</span></div><Suspense fallback={<Empty text="Loading activity..."/>}><ActivityChart data={activity}/></Suspense></section><section className="panel statusPanel"><div className="panelHead"><h2>System status</h2><button className="textButton" onClick={()=>setPage('settings')} aria-label="View system settings"><ArrowUpRight size={15}/></button></div><div className="systemRow"><span>API</span><StatusLabel status={stats.isLoading?'CHECKING':stats.isError?'UNAVAILABLE':'CONNECTED'}/></div><div className="systemRow"><span>Analysis worker</span><StatusLabel status={system.data?.worker_recently_seen?'CONNECTED':'UNAVAILABLE'}/></div><div className="systemRow"><span>Available detectors</span><strong>{models.data?.items.filter(m=>m.available).length ?? '--'}</strong></div><div className="systemRow"><span>Storage remaining</span><strong>{system.data?`${(system.data.storage.free_bytes/1024**3).toFixed(1)} GB`:'--'}</strong></div><div className="systemNote"><Shield size={14}/><span>Detections require human verification.</span></div></section></div>
           <div className="overviewLower"><section className="panel"><div className="panelHead"><h2>Recent analyses</h2><button className="textButton" onClick={()=>setPage('videos')}>Open library <ArrowUpRight size={14}/></button></div><JobTable jobs={allJobs.slice(0,6)} videos={allVideos} onOpen={openJob} loading={jobs.isLoading}/></section><section className="panel"><div className="panelHead"><h2>Review notifications</h2><button className="textButton" onClick={()=>setPage('incidents')}>View queue <ArrowUpRight size={14}/></button></div>{alerts.data?.items.length?alerts.data.items.slice(0,5).map(alert=><div className={`alertRow ${alert.read?'isRead':''}`} key={alert.id}><span className="alertMarker"/><div><strong>{alert.model_id==='mock'?'Synthetic sequence flagged for review':'Sequence flagged for review'}</strong><small>{new Date(alert.created_at).toLocaleString()}</small></div><button className="textButton" onClick={()=>{void action(async()=>openIncident(await api.incident(alert.incident_id)),'Incident opened')}}>Open</button>{!alert.read&&<button className="iconButton" aria-label="Mark notification read" onClick={()=>{void action(()=>api.read(alert.id),'Notification marked read')}}><Check size={14}/></button>}</div>):<Empty text="No notifications" detail="New detections will appear here for review."/>}</section></div>
         </>}
@@ -154,7 +202,7 @@ export default function App() {
         {page==='videos'&&<>
           <UploadZone busy={uploading} onUpload={upload}/>
           <div className="library"><section className="panel libraryList"><div className="panelHead"><h2>Footage <span className="count">{videos.data?.total ?? 0}</span></h2></div><div className="searchField"><Search size={15}/><input placeholder="Search filename..." aria-label="Search video library" value={search} onChange={e=>{setSearch(e.target.value);setVideoOffset(0)}}/></div>{allVideos.length?allVideos.map(video=><button className={`videoRow ${selected?.id===video.id?'selected':''}`} key={video.id} onClick={()=>{setSelectedJobId(null);openVideo(video)}}><span className="videoIcon"><Film size={19}/></span><span><strong>{video.filename}</strong><small>{formatTime(video.duration)} / {video.width} x {video.height}</small></span><ChevronRight size={14}/></button>):<Empty text={videos.isLoading?'Loading footage...':'No videos found'} detail="Upload a video or try a different filename."/>}<Pagination offset={videoOffset} total={videos.data?.total ?? 0} pageSize={20} onChange={setVideoOffset} busy={videos.isFetching}/></section>
-          <section className="panel detail">{selected?<>
+          <section className="panel detail focusPath" ref={videoDetail} tabIndex={-1} aria-label="Video inspector">{selected?<>
             <div className="panelHead"><div className="selectedTitle"><Film size={16}/><h2>{selected.filename}</h2></div><button className="textButton dangerText" disabled={busy} onClick={()=>{if(window.confirm('Delete this video and all associated analyses and incidents?'))void action(async()=>{await api.remove(selected.id);setSelected(null)},'Video deleted')}}>Delete video</button></div>
             <video key={selected.id} ref={player} controls preload="metadata" onLoadedMetadata={event=>{
               const target = seekTarget.current
@@ -164,13 +212,43 @@ export default function App() {
               }
             }} src={`/api/v1/videos/${selected.id}/content`}/>
             <div className="videoMeta"><span>{formatTime(selected.duration)} duration</span><span>{selected.width} x {selected.height}</span><span>Uploaded {new Date(selected.created_at).toLocaleDateString()}</span></div>
-            <div className="analysisSetup"><label>Detector<select value={modelKey} onChange={e=>{setModelKey(e.target.value);const model=models.data?.items.find(m=>`${m.id}@${m.version}`===e.target.value);setThreshold(model?.threshold ?? .7)}}>{models.data?.items.map(model=><option key={`${model.id}@${model.version}`} value={`${model.id}@${model.version}`} disabled={!model.available}>{model.id} {model.version} {model.mode==='synthetic'?'(synthetic)':''} {!model.available?'(unavailable)':''}</option>)}</select></label><label>Threshold<input type="number" min="0" max="1" step="0.01" value={threshold} onChange={e=>setThreshold(Number(e.target.value))}/></label><button className="primary" disabled={busy||!chosenModel?.available} onClick={()=>{void action(()=>api.analyze(selected.id,chosenModel?.id,chosenModel?.version,threshold),'Analysis submitted')}}><CirclePlay size={16}/> Run analysis</button></div>
-            {chosenModel?.limitations&&<p className="inlineCaution">{chosenModel.limitations}</p>}
+            <section className="analysisGuide" aria-labelledby="analysis-guide-title">
+              <div><h3 id="analysis-guide-title">Scan this video</h3><p>{chosenModel?.mode==='synthetic'?'The selected demo generates synthetic results.':'Vista marks moments to review. You decide what happened.'}</p></div>
+              <button className="primary" disabled={busy || !chosenModel?.available || !!(currentJob && activeJob(currentJob))} onClick={runAnalysis}><CirclePlay size={17}/> Run analysis</button>
+              <details><summary>Analysis settings</summary>
+                <div className="analysisSetup">
+                  <label>Detector<select value={modelKey} onChange={event=>{
+                    const key=event.target.value
+                    setModelKey(key)
+                    const model=models.data?.items.find(item=>`${item.id}@${item.version}`===key)
+                    setThreshold(model?.threshold ?? .7)
+                  }}>{models.data?.items.map(model=><option key={`${model.id}@${model.version}`} value={`${model.id}@${model.version}`} disabled={!model.available}>{model.id} {model.version} {model.mode==='synthetic'?'(synthetic)':''} {!model.available?'(unavailable)':''}</option>)}</select></label>
+                  <label>Score threshold<input type="number" min="0" max="1" step="0.01" value={threshold} onChange={event=>setThreshold(Number(event.target.value))}/></label>
+                </div>
+                {chosenModel?.limitations&&<p className="inlineCaution">{chosenModel.limitations}</p>}
+              </details>
+              {currentJob && activeJob(currentJob) && <p role="status" className="analysisProgress">{currentJob.status==='PENDING'?'Waiting for the analysis worker.':`Scanning video · ${Math.round(currentJob.progress*100)}% complete`}</p>}
+              {currentJob && ['FAILED','CANCELLED'].includes(currentJob.status) && <p role="status" className="analysisProgress">{currentJob.status==='FAILED'?'Analysis failed. Find the error and Retry in Analysis history.':'Analysis cancelled. Select Run analysis to start again.'}</p>}
+            </section>
             <div className="subsectionHead"><h3>Analysis history</h3><span>{videoJobs.data?.total ?? 0} analyses</span></div><JobTable jobs={videoJobs.data?.items ?? []} videos={[selected]} selectedId={selectedJob?.id} loading={videoJobs.isLoading} onOpen={job=>setSelectedJobId(job.id)} onCancel={id=>{void action(()=>api.cancel(id),'Analysis cancelled')}} onRetry={id=>{void action(()=>api.retry(id),'Analysis retried')}}/><Pagination offset={jobOffset} total={videoJobs.data?.total ?? 0} pageSize={20} onChange={setJobOffset} busy={videoJobs.isFetching}/>
-            <div className="subsectionHead"><h3>Detection timeline</h3>{selectedJob&&<a className="textButton" href={`/api/v1/analyses/${selectedJob.id}/report`} target="_blank" rel="noreferrer">Export report <ArrowUpRight size={13}/></a>}<span>{selectedJob?`${selectedJob.model_id} / ${selectedJob.id.slice(0,8)}`:'No completed analysis selected'}</span></div>
-            {predictions.data?.available?<Suspense fallback={<Empty text="Loading scores..."/>}><ScoreChart data={predictions.data.items} threshold={Number(selectedJob?.config.threshold ?? .7)}/></Suspense>:<Empty text="No score history yet" detail="Run an analysis, then select its results above."/>}
-            <div className="timelineLabels"><span>00:00</span><span>Click a highlighted interval to seek</span><span>{formatTime(selected.duration)}</span></div><div className="timeline" aria-label="Incident timeline">{analysisIncidents.map(incident=><button key={incident.id} aria-label={`Seek to ${formatTime(incident.start_seconds)}`} title={`${formatTime(incident.start_seconds)} - ${formatTime(incident.end_seconds)}`} style={{left:`${incident.start_seconds/selected.duration*100}%`,width:`${Math.max(.5,(incident.end_seconds-incident.start_seconds)/selected.duration*100)}%`}} onClick={()=>seek(incident)}/>)}</div>
-            <div className="subsectionHead"><h3>Detected sequences</h3><span>{analysisIncidents.length} incidents</span></div><IncidentTable incidents={analysisIncidents} onSeek={seek} onReview={(id,status)=>setReviewDraft({id,status})} busy={busy}/>
+            {selectedJob && <>
+              <div className="subsectionHead">
+                <h3>Analysis results</h3>
+                <a className="textButton" href={`/api/v1/analyses/${selectedJob.id}/report`} target="_blank" rel="noreferrer">Export report <ArrowUpRight size={13}/></a>
+              </div>
+              {selectedJob.model_id==='mock' && <p className="resultsGuide"><strong>Synthetic demo results.</strong> These flags were generated for demonstration.</p>}
+              {jobIncidents.isPending ? <Empty text="Loading flagged clips..."/> : jobIncidents.isError ? <p className="resultsGuide" role="alert">The flagged clips could not be loaded.</p> :
+                analysisIncidents.length ? <>
+                  <p className="resultsGuide">Open a clip to see what Vista flagged, then confirm or reject it.</p>
+                  <IncidentTable incidents={analysisIncidents} onSeek={seek} onReview={(id,status)=>setReviewDraft({id,status})} busy={busy}/>
+                </> : <Empty text="No clips were flagged" detail="You can still play the full video above."/>}
+              <details className="resultDetails">
+                <summary>Scores and timeline</summary>
+                {predictions.data?.available?<Suspense fallback={<Empty text="Loading scores..."/>}><ScoreChart data={predictions.data.items} threshold={Number(selectedJob.config.threshold ?? .7)}/></Suspense>:<Empty text={predictions.isPending?'Loading scores...':'Score history unavailable'}/>}
+                <div className="timelineLabels"><span>00:00</span><span>Click a highlighted interval to seek</span><span>{formatTime(selected.duration)}</span></div>
+                <div className="timeline" aria-label="Incident timeline">{analysisIncidents.map(incident=><button key={incident.id} aria-label={`Seek to ${formatTime(incident.start_seconds)}`} title={`${formatTime(incident.start_seconds)} - ${formatTime(incident.end_seconds)}`} style={{left:`${incident.start_seconds/selected.duration*100}%`,width:`${Math.max(.5,(incident.end_seconds-incident.start_seconds)/selected.duration*100)}%`}} onClick={()=>seek(incident)}/>)}</div>
+              </details>
+            </>}
           </>:<Empty text="Select a video" detail="Choose footage from the library to preview it, run an analysis, and inspect detected sequences." icon={<Film size={25}/>}/>}</section></div>
         </>}
 

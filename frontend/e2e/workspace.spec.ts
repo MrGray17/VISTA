@@ -10,6 +10,27 @@ const routes = [
   ['analytics', 'Analytics'], ['settings', 'Settings'],
 ] as const
 
+test('the home workflow leads directly to upload, analysis and review', async ({ page }) => {
+  await page.goto('/#overview')
+  const workflow = page.getByRole('region', { name: 'Analyze a video' })
+  await expect(workflow).toBeVisible()
+  const chooser = page.waitForEvent('filechooser')
+  await workflow.getByRole('button', { name: 'Upload video' }).click()
+  expect((await chooser).isMultiple()).toBe(false)
+  await workflow.getByRole('button', { name: 'Open video library' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Video library')
+  const footage = page.locator('.videoRow').first()
+  await expect(footage).toBeVisible()
+  await footage.click()
+  await expect(page.getByRole('button', { name: 'Run analysis', exact: true })).toBeVisible()
+  await expect(page.getByLabel('Score threshold')).toBeHidden()
+  await page.getByText('Analysis settings', { exact: true }).click()
+  await expect(page.getByLabel('Score threshold')).toBeVisible()
+  await page.getByRole('navigation').getByRole('button', { name: 'Overview' }).click()
+  await workflow.getByRole('button', { name: 'Review incidents' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Incident review')
+})
+
 test('comparison keeps the chosen footage while filtering the library', async ({ page }) => {
   await page.goto('/#compare')
   const select = page.getByRole('combobox', { name: 'Video', exact: true })
@@ -48,7 +69,8 @@ test('all workspace pages render in both themes without page overflow or runtime
       await expect(page.locator('main .empty').filter({ hasText: /^Loading /i })).toHaveCount(0)
       if (route === 'experiments') await expect(page.getByText('Experiment ledger', { exact: true })).toBeVisible()
       await page.evaluate(() => document.fonts.ready)
-      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), { message: `${route}/${theme}: viewport overflow` }).toBeLessThanOrEqual(1)
+      const viewportWidth = page.viewportSize()!.width
+      await expect.poll(() => page.evaluate(width => document.documentElement.scrollWidth - width, viewportWidth), { message: `${route}/${theme}: viewport overflow` }).toBeLessThanOrEqual(1)
       await page.screenshot({ path: path.join(directory, `${route}-${theme}.png`), fullPage: true })
       const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
       accessibility.push({ route, theme, violations: audit.violations })
